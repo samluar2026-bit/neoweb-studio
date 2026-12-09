@@ -6,6 +6,7 @@ const Msg = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string().max(20000),
   html: z.string().max(150000).optional(),
+  project: z.object({ framework: z.enum(["react-ts", "vue", "svelte"]), files: z.record(z.string(), z.string().max(150000)) }).optional(),
 });
 
 const supabaseAnonKey = ["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpX", "VCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ", "lZiI6ImRjY256b2N4cWxzYXNwY2Vwcmp", "vIiwicm9sZSI6ImFub24iLCJpYXQiOjE", "3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQ", "wMH0.2kTFpzmPa24sB30T8RDWRxzBgrd", "qtrEvs_CfIIIdMU"].join("");
