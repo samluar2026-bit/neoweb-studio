@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Heart, Monitor, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { askNeoco } from "@/lib/neoco.functions";
 import { NeocoLogo, StepIcon } from "@/components/neoco/icons";
+import { ProjectPreview, type NeocoProject } from "@/components/neoco/project-preview";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/")({
 });
 
 type Step = { name: string; detail: string; icon: string; svg?: { viewBox: string; path: string } };
-type Msg = { role: "user" | "assistant"; content: string; steps?: Step[]; html?: string };
+type Msg = { role: "user" | "assistant"; content: string; steps?: Step[]; html?: string; project?: NeocoProject };
 
 const START = [
   "Crear una web de una cafetería para mi empresa",
@@ -59,7 +60,7 @@ function Index() {
   const [input, setInput] = useState("");
   const [suggestions, setSuggestions] = useState(START);
   const [shown, setShown] = useState(0);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ html?: string; project?: NeocoProject } | null>(null);
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
   const [credits, setCredits] = useState(10);
   const [creditsReady, setCreditsReady] = useState(false);
@@ -90,16 +91,17 @@ function Index() {
 
   const m = useMutation({
     mutationFn: (history: Msg[]) => {
-      const latestWebIndex = history.findLastIndex((x) => Boolean(x.html));
+      const latestWebIndex = history.findLastIndex((x) => Boolean(x.html || x.project));
       return ask({ data: { messages: history.map((x, i) => ({
         role: x.role,
         content: x.content,
         ...(i === latestWebIndex && x.html ? { html: x.html } : {}),
+        ...(i === latestWebIndex && x.project ? { project: x.project } : {}),
       })) } });
     },
     onSuccess: (r) => {
       setShown(0);
-      setMsgs((p) => [...p, { role: "assistant", content: r.reply, steps: r.steps, html: r.html }]);
+      setMsgs((p) => [...p, { role: "assistant", content: r.reply, steps: r.steps, html: r.html, project: r.project }]);
       if (r.suggestions.length) setSuggestions(r.suggestions);
     },
   });
@@ -178,8 +180,8 @@ function Index() {
                       })}
                     </div>
                   )}
-                  {x.html && visible >= (x.steps?.length ?? 0) && (
-                    <button onClick={() => setPreview(x.html ?? "")} className="rise-in flex items-center gap-2 rounded-xl bg-secondary px-4 py-2.5 font-medium glow-dark transition hover:bg-accent">
+                  {(x.html || x.project) && visible >= (x.steps?.length ?? 0) && (
+                    <button onClick={() => setPreview(x.project ? { project: x.project } : { html: x.html ?? "" })} className="rise-in flex items-center gap-2 rounded-xl bg-secondary px-4 py-2.5 font-medium glow-dark transition hover:bg-accent">
                       <Monitor className="h-4 w-4 text-heart" aria-hidden /> Ver la web creada
                     </button>
                   )}
@@ -263,7 +265,7 @@ function Index() {
             <span className="font-medium">Vista previa</span>
             <button onClick={() => setPreview(null)} aria-label="Cerrar" className="rounded-lg p-2 hover:bg-secondary"><X className="h-5 w-5" /></button>
           </div>
-          <iframe title="Web creada" srcDoc={preview} sandbox="allow-scripts" className="flex-1 rounded-xl border border-border bg-card" />
+          {preview.project ? <ProjectPreview project={preview.project} /> : <iframe title="Web creada" srcDoc={preview.html ?? ""} sandbox="allow-scripts" className="flex-1 rounded-xl border border-border bg-card" />}
         </div>
       )}
     </div>
