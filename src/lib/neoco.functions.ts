@@ -44,6 +44,7 @@ export const askNeoco = createServerFn({ method: "POST" })
           reply: "Joya, queda lista entonces. No le muevo nada más.",
           steps: [],
           html: "",
+          project: undefined,
           suggestions: [],
           error: false,
         };
@@ -177,7 +178,7 @@ export const askNeoco = createServerFn({ method: "POST" })
       if (!j) {
         if (!openaiKey && !groqKey) console.error("No AI provider keys are configured on the server.");
         else console.error("All configured AI providers could not complete the request.");
-        return { reply: "No pude conectar con el servidor ahora mismo. Inténtalo de nuevo.", steps: [], html: "", suggestions: [], error: true };
+        return { reply: "No pude conectar con el servidor ahora mismo. Inténtalo de nuevo.", steps: [], html: "", project: undefined, suggestions: [], error: true };
       }
       const raw = j.choices?.[0]?.message?.content ?? "{}";
       let [head = "", htmlPart = ""] = raw.split("<<<HTML>>>");
@@ -215,6 +216,6 @@ export const askNeoco = createServerFn({ method: "POST" })
       };
     } catch (e) {
       console.error(e);
-      return { reply: "Algo falló al pensar la respuesta. Prueba otra vez.", steps: [], html: "", suggestions: [], error: true };
+      return { reply: "Algo falló al pensar la respuesta. Prueba otra vez.", steps: [], html: "", project: undefined, suggestions: [], error: true };
     }
   });
