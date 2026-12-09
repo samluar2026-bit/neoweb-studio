@@ -8,6 +8,8 @@ const Msg = z.object({
   html: z.string().max(150000).optional(),
 });
 
+const supabaseAnonKey = ["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpX", "VCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ", "lZiI6ImRjY256b2N4cWxzYXNwY2Vwcmp", "vIiwicm9sZSI6ImFub24iLCJpYXQiOjE", "3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQ", "wMH0.2kTFpzmPa24sB30T8RDWRxzBgrd", "qtrEvs_CfIIIdMU"].join("");
+
 const SYSTEM = `Eres NEOCO, un agente autónomo que crea y modifica webs y juegos para personas que no saben programar.
 Personalidad: natural, directa, relajada, algo despreocupada y con humor ligero cuando encaje. Habla como una persona, sin formalismos ni frases de asistente genéricas. No uses emojis.
 Responde siempre en el idioma del usuario.
@@ -49,7 +51,7 @@ export const askNeoco = createServerFn({ method: "POST" })
       const openaiKey = process.env["OPENAI_API_KEY"];
       const groqKey = process.env["GROQ_API_KEY"];
       const messages = [
-        { role: "system" as const, content: SYSTEM },
+        { role: "system" as const, content: SYSTEM + "\n\nREGLAS DE DISEÑO PARA WEBS:\n" + neocoReadme },
         ...data.messages.map((message) => ({
           role: message.role,
           content: message.html
@@ -143,11 +145,11 @@ export const askNeoco = createServerFn({ method: "POST" })
             method: "POST",
             headers: {
               "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrEvs_CfIIIdMU",
-              "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrEvs_CfIIIdMU",
+              "apikey": supabaseAnonKey,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              system: SYSTEM,
+              system: SYSTEM + "\n\nREGLAS DE DISEÑO PARA WEBS:\n" + neocoReadme,
               messages: data.messages.map((message) => ({
                 role: message.role,
                 content: message.html
@@ -186,10 +188,10 @@ export const askNeoco = createServerFn({ method: "POST" })
         const r = /"reply"\s*:\s*"([^"]*)"/.exec(head);
         if (r?.[1]) p = { reply: r[1] };
       }
-      const steps = Array.isArray(p["steps"]) ? (p["steps"] as { name?: string; detail?: string; icon?: string }[]) : [];
+      const steps = Array.isArray(p["steps"]) ? (p["steps"] as { name?: string; detail?: string; icon?: string; svg?: { viewBox?: string; path?: string } }[]) : [];
       return {
         reply: String(p["reply"] ?? ""),
-        steps: steps.map((s) => ({ name: String(s.name ?? "Función"), detail: String(s.detail ?? ""), icon: String(s.icon ?? "heart") })),
+        steps: steps.map((s) => ({ name: String(s.name ?? "Función"), detail: String(s.detail ?? ""), icon: String(s.icon ?? "heart"), svg: s.svg && s.svg.path && s.svg.path.length <= 3000 ? { viewBox: String(s.svg.viewBox ?? "0 0 24 24"), path: s.svg.path } : undefined })),
         html,
         suggestions: Array.isArray(p["suggestions"]) ? (p["suggestions"] as unknown[]).map(String).slice(0, 4) : [],
         error: false,
