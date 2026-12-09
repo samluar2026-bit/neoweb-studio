@@ -174,3 +174,28 @@
 @media (prefers-reduced-motion: reduce) {
   .typing-caret { border-right: 0; animation: none; }
 }
+
+.assistant-heart-cycle {
+  color: var(--heart);
+  animation: assistant-heart-cycle 10s ease-in-out infinite;
+}
+@keyframes assistant-heart-cycle {
+  0%, 44% {
+    color: var(--heart);
+    filter: drop-shadow(0 0 7px color-mix(in oklab, var(--heart) 38%, transparent));
+    transform: scale(1);
+  }
+  50%, 94% {
+    color: var(--muted-foreground);
+    filter: drop-shadow(0 0 5px color-mix(in oklab, var(--muted-foreground) 28%, transparent));
+    transform: scale(1.04);
+  }
+  100% {
+    color: var(--heart);
+    filter: none;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-heart-cycle { animation: none; color: var(--muted-foreground); filter: none; }
+}
