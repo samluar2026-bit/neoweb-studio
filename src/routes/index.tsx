@@ -190,7 +190,7 @@ function Index() {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "No se pudo publicar en Vercel.");
-    return result as { url: string; readyState: string; deploymentId: string };
+    return result as { url: string | null; readyState: string; deploymentId: string; errorMessage?: string | null };
   };
 
   const m = useMutation({
@@ -223,7 +223,13 @@ function Index() {
             : { "index.html": htmlArtifact ?? "" };
           const name = "neoco-" + getVercelDeviceId().slice(0, 8) + "-" + window.crypto.randomUUID().slice(0, 6);
           void callVercelPublish({ deviceId: getVercelDeviceId(), accessKey: getVercelAccessKey(), name, framework, files })
-            .then((result) => setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishedUrl: result.url, publishStatus: result.readyState } : item)))
+            .then((result) => setMsgs((current) => current.map((item, index) => {
+              if (index !== assistantIndex) return item;
+              if (["ERROR", "CANCELED"].includes(result.readyState)) {
+                return { ...item, publishError: result.errorMessage || "Vercel no pudo completar la publicación." };
+              }
+              return { ...item, publishedUrl: result.url ?? undefined, publishStatus: result.readyState };
+            })))
             .catch((error) => setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishError: error instanceof Error ? error.message : "No se pudo publicar." } : item)));
         }
       }
