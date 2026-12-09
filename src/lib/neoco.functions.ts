@@ -27,7 +27,7 @@ CONTEXTO Y MODO DE TRABAJO:
 
 FORMATO:
 Empieza tu respuesta con un objeto JSON válido con esta forma:
-{"reply":"respuesta natural para el chat","steps":[{"name":"nombre de la función","detail":"qué hiciste","icon":"heart|code|file|database|palette|gamepad|layout|script"}],"suggestions":["3 sugerencias cortas"]}
+{"reply":"respuesta natural para el chat","steps":[{"name":"función implementada","detail":"acción que ya funciona","icon":"heart","svg":{"viewBox":"0 0 24 24","path":"M..."} }],"suggestions":["3 sugerencias cortas"]}
 Si creas o modificas una web HTML, después del JSON escribe una línea exacta <<<HTML>>> y debajo el documento HTML completo. Para React/TSX/TypeScript, Vue o Svelte devuelve un proyecto completo de varios archivos después del marcador PROJECT_FILES, como JSON con framework y files.
 Si solo conversas o respondes feedback, steps debe ser [] y no escribas <<<HTML>>>.
 Si el usuario pide React, TSX o TypeScript, usa react-ts; si pide Vue, usa vue; si pide Svelte, usa svelte. Cada función anunciada en steps debe estar implementada realmente en el código y tener una acción funcional. No anuncies funciones ficticias. Para peticiones HTML normales conserva el formato HTML actual. Elige 4 a 7 steps según el trabajo real. No afirmes que conectaste servicios externos si no están realmente conectados.`;
