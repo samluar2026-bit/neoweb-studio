@@ -270,6 +270,7 @@ export const askNeoco = createServerFn({ method: "POST" })
             ? `Se recibieron ${Object.keys(project.files).length} archivos para ${project.framework}.`
             : "Se recibió el documento HTML generado.",
           icon: project ? "file" : "code",
+          svg: undefined,
         });
       }
       return {
