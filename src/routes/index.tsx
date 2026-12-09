@@ -214,10 +214,12 @@ function Index() {
         } else if (!vercelCanPublish) {
           setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishError: "Conecta o vuelve a conectar Vercel para activar la publicación." } : item));
         } else {
-          const framework = artifact.project?.framework ?? "html";
-          const files = artifact.project
-            ? Object.fromEntries(Object.entries(artifact.project.files).map(([path, code]) => [path.replace(/^\/+/, ""), code]))
-            : { "index.html": artifact.html ?? "" };
+          const projectArtifact = "project" in artifact ? artifact.project : undefined;
+          const htmlArtifact = "html" in artifact ? artifact.html : undefined;
+          const framework = projectArtifact?.framework ?? "html";
+          const files = projectArtifact
+            ? Object.fromEntries(Object.entries(projectArtifact.files).map(([path, code]) => [path.replace(/^\/+/, ""), code]))
+            : { "index.html": htmlArtifact ?? "" };
           const name = "neoco-" + getVercelDeviceId().slice(0, 8) + "-" + window.crypto.randomUUID().slice(0, 6);
           void callVercelPublish({ deviceId: getVercelDeviceId(), accessKey: getVercelAccessKey(), name, framework, files })
             .then((result) => setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishedUrl: result.url, publishStatus: result.readyState } : item)))
