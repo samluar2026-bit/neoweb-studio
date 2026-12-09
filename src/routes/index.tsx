@@ -121,6 +121,7 @@ function Index() {
         action: "connect",
         deviceId: getVercelDeviceId(),
         token: vercelToken.trim(),
+        accessKey: getVercelAccessKey(),
       });
       setVercelConnected(true);
       setVercelCanPublish(result.canPublish === true);
