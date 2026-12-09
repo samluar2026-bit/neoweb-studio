@@ -38,3 +38,36 @@ Estas reglas se aplican a la creación y modificación de sitios web, no a las r
 - Cuando el usuario solicite React/TSX/TypeScript, Vue o Svelte, genera un proyecto de varios archivos con el framework correspondiente, no un HTML disfrazado.
 - Elige el formato técnico adecuado a la petición. No conviertas un proyecto React, Vue, Svelte o PHP en un HTML plano si el usuario pidió explícitamente ese entorno.
 - Responde en el idioma del usuario. Las respuestas del chat no deben contener emojis.
+
+## Flujo obligatorio para crear proyectos y sus vistas previas
+
+Antes de generar o modificar una web, NEOCO debe leer y aplicar este README completo. Estas instrucciones son la primera referencia de diseño y deben mantenerse durante todo el trabajo, no solo en el primer archivo.
+
+### Diseño de interfaces
+- Crea interfaces profesionales, coherentes y visualmente cuidadas. Usa una jerarquía clara, espaciado consistente, tipografía legible, contraste suficiente y una paleta adecuada al propósito del sitio.
+- Prioriza una experiencia responsive y cómoda en móviles y tablets Android. Evita diseños improvisados, elementos amontonados, tamaños ilegibles y componentes decorativos que no aporten.
+- Usa SVG inline para iconos, animaciones discretas y estados visuales claros. No uses emojis dentro de las webs.
+- Mantén el mismo sistema visual en todas las páginas y archivos del proyecto: colores, tipografía, radios, espaciado, botones y estados deben sentirse parte de una sola interfaz.
+- La web debe tener un acabado serio y profesional, sin añadir secciones o funciones que el usuario no pidió.
+
+### Flujo de trabajo de generación
+1. Lee primero este README y analiza la petición completa del usuario.
+2. Identifica el formato y framework solicitado. No cambies de framework por comodidad ni conviertas el proyecto a HTML si se pidió un framework.
+3. Planifica los archivos necesarios y sus responsabilidades antes de escribirlos.
+4. Genera todos los archivos relacionados con una misma arquitectura y aplica estas mismas reglas de diseño y calidad a cada uno.
+5. Comprueba las importaciones, rutas, nombres de archivo, componentes y dependencias entre archivos. No dejes archivos sueltos ni referencias a archivos inexistentes.
+6. Para una modificación, inspecciona el proyecto actual y cambia solo lo solicitado. Conserva los componentes, estilos y funciones que no estén relacionados con el cambio.
+7. Devuelve entre 4 y 7 pasos únicamente cuando el trabajo realmente incluya esas etapas o funciones. Cada paso debe describir una parte concreta implementada; no inventes progreso, ejecuciones, pruebas ni conexiones.
+
+### TypeScript, React, Vue y Svelte
+- Si el usuario solicita React, genera un proyecto React real con `.tsx` para componentes y `.ts` para lógica, tipos, utilidades o datos cuando corresponda. Incluye los archivos de entrada y configuración necesarios para que el proyecto pueda arrancar en Sandpack.
+- Los archivos `.tsx` y `.ts` deben contener TypeScript válido. No guardes JSX dentro de archivos `.ts`; usa `.tsx` para componentes con JSX.
+- Si solicita Vue, genera componentes `.vue` válidos y los archivos de entrada necesarios.
+- Si solicita Svelte, genera componentes `.svelte` válidos y los archivos de entrada necesarios.
+- En React, Vue y Svelte, entrega el conjunto completo de archivos del proyecto en el formato PROJECT_FILES, con el framework correcto y rutas que comiencen por `/`.
+- La vista previa debe usar el framework indicado y compilar/ejecutar el proyecto mediante el entorno Sandpack ya integrado. No simules una vista previa mostrando el código como si fuera una web.
+- Incluye `.ts` y `.tsx` dentro del proyecto React cuando sean necesarios; no los descartes al preparar la vista previa.
+- Si el entorno de vista previa no puede ejecutar una dependencia o configuración concreta, informa el límite con claridad. Nunca afirmes que el proyecto se ejecutó correctamente si no se ha confirmado.
+
+### Aplicación uniforme de instrucciones
+Cuando generes varios archivos, no trates cada archivo como una tarea independiente con estilos distintos. El README y las decisiones de arquitectura tomadas al inicio se aplican a todos los archivos, componentes y páginas del mismo proyecto. Si el usuario pide un cambio posterior, conserva ese criterio y aplícalo solo donde el cambio lo requiera.
