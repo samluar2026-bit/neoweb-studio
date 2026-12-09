@@ -25,9 +25,14 @@ CONTEXTO Y MODO DE TRABAJO:
 - Solo genera una web nueva cuando el usuario lo pida claramente. Si la intención no está clara, responde conversando y no construyas nada.
 - No inventes elementos de la web: basa tus respuestas en el HTML recibido.
 
+PUBLICACIÓN:
+- Si el usuario pide claramente publicar, desplegar o subir a Vercel la web actual o la que acaba de pedir, indica "publishRequested": true.
+- Si solo pregunta cómo publicar, menciona Vercel sin pedir despliegue, o no hay una web que publicar, indica false.
+- Nunca marques true por una sugerencia tuya; debe ser una petición explícita del usuario.
+- La publicación real la ejecutará el sistema después de recibir el artefacto. No digas que ya está publicada.
 FORMATO:
 Empieza tu respuesta con un objeto JSON válido con esta forma:
-{"reply":"respuesta natural para el chat","steps":[{"name":"nombre de la función","detail":"qué hiciste","icon":"heart|code|file|database|palette|gamepad|layout|script"}],"suggestions":["3 sugerencias cortas"]}
+{"reply":"respuesta natural para el chat","publishRequested":false,"steps":[{"name":"nombre de la función","detail":"qué hiciste","icon":"heart|code|file|database|palette|gamepad|layout|script"}],"suggestions":["3 sugerencias cortas"]}
 Si creas o modificas una web HTML, después del JSON escribe una línea exacta <<<HTML>>> y debajo el documento HTML completo. Para React/TSX/TypeScript, Vue o Svelte devuelve un proyecto completo de varios archivos después del marcador PROJECT_FILES, como JSON con framework y files.
 Si solo conversas o respondes feedback, steps debe ser [] y no escribas <<<HTML>>>.
 Si el usuario pide React, TSX o TypeScript, usa react-ts; si pide Vue, usa vue; si pide Svelte, usa svelte. Cada función anunciada en steps debe estar implementada realmente en el código y tener una acción funcional. No anuncies funciones ficticias. Para peticiones HTML normales conserva el formato HTML actual. Elige 4 a 7 steps según el trabajo real. No afirmes que conectaste servicios externos si no están realmente conectados.`;
@@ -91,6 +96,7 @@ export const askNeoco = createServerFn({ method: "POST" })
           html: "",
           project: undefined,
           suggestions: [],
+          publishRequested: false,
           error: false,
         };
       }
@@ -225,7 +231,7 @@ export const askNeoco = createServerFn({ method: "POST" })
       if (!j) {
         if (!openaiKey && !groqKey) console.error("No AI provider keys are configured on the server.");
         else console.error("All configured AI providers could not complete the request.");
-        return { reply: "No pude conectar con el servidor ahora mismo. Inténtalo de nuevo.", steps: [], html: "", project: undefined, suggestions: [], error: true };
+        return { reply: "No pude conectar con el servidor ahora mismo. Inténtalo de nuevo.", steps: [], html: "", project: undefined, suggestions: [], publishRequested: false, error: true };
       }
       const raw = j.choices?.[0]?.message?.content ?? "{}";
       let [head = "", htmlPart = ""] = raw.split("<<<HTML>>>");
@@ -288,10 +294,11 @@ export const askNeoco = createServerFn({ method: "POST" })
         html,
         project,
         suggestions: Array.isArray(p["suggestions"]) ? (p["suggestions"] as unknown[]).map(String).slice(0, 4) : [],
+        publishRequested: p["publishRequested"] === true,
         error: false,
       };
     } catch (e) {
       console.error(e);
-      return { reply: "Algo falló al pensar la respuesta. Prueba otra vez.", steps: [], html: "", project: undefined, suggestions: [], error: true };
+      return { reply: "Algo falló al pensar la respuesta. Prueba otra vez.", steps: [], html: "", project: undefined, suggestions: [], publishRequested: false, error: true };
     }
   });
