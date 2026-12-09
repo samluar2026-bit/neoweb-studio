@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Step = { name: string; detail: string; icon: string };
+type Step = { name: string; detail: string; icon: string; svg?: { viewBox: string; path: string } };
 type Msg = { role: "user" | "assistant"; content: string; steps?: Step[]; html?: string };
 
 const START = [
@@ -167,7 +167,7 @@ function Index() {
                         const done = k < visible;
                         return (
                           <div key={k} className="rise-in grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2">
-                            <StepIcon name={s.icon} className={done ? "h-5 w-5 text-muted-foreground" : "h-5 w-5 text-heart"} />
+                            <StepIcon name={s.icon} svg={s.svg} className={done ? "h-5 w-5 text-muted-foreground" : "h-5 w-5 text-heart"} />
                             <div className="min-w-0">
                               <div className={done ? "truncate font-medium text-foreground" : "shimmer-text truncate font-medium"}>{s.name}</div>
                               {done && <div className="truncate text-sm text-muted-foreground">{s.detail}</div>}
