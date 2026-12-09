@@ -141,8 +141,8 @@ export const askNeoco = createServerFn({ method: "POST" })
           const geminiRes = await fetch("https://dccnzocxqlsaspceprjo.supabase.co/functions/v1/neoco-gemini", {
             method: "POST",
             headers: {
-              "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrHqEvs_CfIIIdMU",
-              "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrHqEvs_CfIIIdMU",
+              "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrEvs_CfIIIdMU",
+              "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrEvs_CfIIIdMU",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
