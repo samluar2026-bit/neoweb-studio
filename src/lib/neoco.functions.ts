@@ -235,14 +235,23 @@ export const askNeoco = createServerFn({ method: "POST" })
       }
       const html = htmlPart.replace(/^\s*```(html)?/, "").replace(/```\s*$/, "").trim();
       let project: { framework: "react-ts" | "vue" | "svelte"; files: Record<string, string> } | undefined;
-      const projectAt = raw.indexOf("PROJECT_FILES");
-      if (projectAt >= 0) {
+      const projectMarker = /PROJECT_FILES\\s*:?[ \\t]*/i.exec(raw);
+      const projectAt = projectMarker?.index ?? -1;
+      if (projectAt >= 0 && projectMarker) {
         head = raw.slice(0, projectAt);
-        const projectText = raw.slice(projectAt + "PROJECT_FILES".length).split("<<<HTML>>>")[0].replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+        const projectText = raw.slice(projectAt + projectMarker[0].length).split("<<<HTML>>>")[0]
+          .replace(/^\\s*```(?:json)?\\s*/i, "")
+          .replace(/\\s*```\\s*$/, "")
+          .trim();
         try {
-          const parsed = JSON.parse(projectText) as { framework?: string; files?: Record<string, string> };
-          if (["react-ts", "vue", "svelte"].includes(parsed.framework ?? "") && parsed.files && typeof parsed.files === "object") {
-            const files = Object.fromEntries(Object.entries(parsed.files).filter(([path, code]) => path.startsWith("/") && typeof code === "string" && code.length <= 150000).slice(0, 40));
+          const parsed = extractJsonObject(projectText) as { framework?: string; files?: Record<string, unknown> } | null;
+          if (parsed && ["react-ts", "vue", "svelte"].includes(parsed.framework ?? "") && parsed.files && typeof parsed.files === "object" && !Array.isArray(parsed.files)) {
+            const files = Object.fromEntries(
+              Object.entries(parsed.files)
+                .filter(([filePath, code]) => typeof filePath === "string" && filePath.trim().length > 0 && typeof code === "string" && code.length <= 150000)
+                .slice(0, 40)
+                .map(([filePath, code]) => [filePath.startsWith("/") ? filePath : `/${filePath}`, code as string])
+            );
             if (Object.keys(files).length) project = { framework: parsed.framework as "react-ts" | "vue" | "svelte", files };
           }
         } catch (error) { console.warn("Invalid framework project payload.", error); }
