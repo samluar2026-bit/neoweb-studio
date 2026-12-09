@@ -28,9 +28,9 @@ CONTEXTO Y MODO DE TRABAJO:
 FORMATO:
 Empieza tu respuesta con un objeto JSON válido con esta forma:
 {"reply":"respuesta natural para el chat","steps":[{"name":"nombre de la función","detail":"qué hiciste","icon":"heart|code|file|database|palette|gamepad|layout|script"}],"suggestions":["3 sugerencias cortas"]}
-Si creas o modificas una web, después del JSON escribe una línea exacta <<<HTML>>> y debajo el documento HTML completo (fuera del JSON, sin comillas escapadas).
+Si creas o modificas una web HTML, después del JSON escribe una línea exacta <<<HTML>>> y debajo el documento HTML completo. Para React/TSX/TypeScript, Vue o Svelte devuelve un proyecto completo de varios archivos después del marcador PROJECT_FILES, como JSON con framework y files.
 Si solo conversas o respondes feedback, steps debe ser [] y no escribas <<<HTML>>>.
-Cuando crees una web nueva, genera un único documento HTML completo, moderno, responsive y cómodo en Android, con CSS y JavaScript embebidos e iconos solo en SVG inline. Elige 4 a 7 steps con nombres adecuados a la tarea. No afirmes que creaste bases de datos o servicios externos si no están realmente conectados.`;
+Si el usuario pide React, TSX o TypeScript, usa react-ts; si pide Vue, usa vue; si pide Svelte, usa svelte. Cada función anunciada en steps debe estar implementada realmente en el código y tener una acción funcional. No anuncies funciones ficticias. Para peticiones HTML normales conserva el formato HTML actual. Elige 4 a 7 steps según el trabajo real. No afirmes que conectaste servicios externos si no están realmente conectados.`;
 
 export const askNeoco = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ messages: z.array(Msg).max(30) }).parse(d))
