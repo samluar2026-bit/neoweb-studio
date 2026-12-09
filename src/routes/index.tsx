@@ -64,6 +64,7 @@ function Index() {
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
   const [credits, setCredits] = useState(8);
   const [creditsReady, setCreditsReady] = useState(false);
+  const [vercelDancing, setVercelDancing] = useState(false);
   const [vercelPanelOpen, setVercelPanelOpen] = useState(false);
   const [vercelToken, setVercelToken] = useState("");
   const [vercelConnected, setVercelConnected] = useState(false);
@@ -210,15 +211,30 @@ function Index() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <style>{`
+        @keyframes vercel-dance {
+          0%, 100% { transform: rotate(0deg) translateY(0); }
+          18% { transform: rotate(-13deg) translateY(-3px); }
+          36% { transform: rotate(11deg) translateY(1px); }
+          54% { transform: rotate(-9deg) translateY(-2px); }
+          72% { transform: rotate(7deg) translateY(1px); }
+        }
+        .vercel-dance { animation: vercel-dance 0.6s ease-in-out 5; }
+      `}</style>
       <header className="flex items-center gap-3 px-5 py-4">
         <NeocoLogo className="h-9 w-9" />
         <span className="text-lg font-semibold tracking-wide">NEOCO</span>
         <button
           type="button"
-          onClick={() => { setVercelPanelOpen((open) => !open); setVercelError(""); }}
+          onClick={() => {
+            setVercelDancing(true);
+            window.setTimeout(() => setVercelDancing(false), 3000);
+            setVercelPanelOpen((open) => !open);
+            setVercelError("");
+          }}
           aria-label="Conectar Vercel"
           aria-expanded={vercelPanelOpen}
-          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground transition hover:bg-accent"
+          className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground transition hover:bg-accent ${vercelDancing ? "vercel-dance" : ""}`}
         >
           <Triangle className="h-5 w-5 fill-current" aria-hidden />
           <Heart className="absolute -right-1 -top-1 h-3.5 w-3.5 fill-current text-rose-500" aria-hidden />
