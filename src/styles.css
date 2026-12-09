@@ -161,3 +161,16 @@
 @keyframes heartred { 0%,100% { color: var(--muted-foreground); transform: scale(1); } 50% { color: var(--heart); transform: scale(1.12); filter: drop-shadow(0 0 12px color-mix(in oklab, var(--heart) 50%, transparent)); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .shimmer-text, .heart-pulse, .rise-in { animation: none; } }
+
+.typing-caret {
+  border-right: 1.5px solid currentColor;
+  padding-right: 1px;
+  animation: typing-caret-blink 0.85s steps(1, end) infinite;
+}
+@keyframes typing-caret-blink {
+  0%, 48% { border-color: currentColor; }
+  49%, 100% { border-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-caret { border-right: 0; animation: none; }
+}
