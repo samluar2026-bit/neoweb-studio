@@ -4,7 +4,8 @@ const map: Record<string, LucideIcon> = {
   code: Code2, file: FileCode2, database: Database, palette: Palette,
   gamepad: Gamepad2, layout: LayoutTemplate, script: ScrollText, heart: Heart,
 };
-export function StepIcon({ name, className }: { name: string; className?: string }) {
+export function StepIcon({ name, className, svg }: { name: string; className?: string; svg?: { viewBox: string; path: string } }) {
+  if (svg?.path && svg.path.length <= 3000) return <svg viewBox={svg.viewBox} className={className} aria-hidden focusable="false"><path d={svg.path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
   const I = map[name] ?? Heart;
   return <I className={className} aria-hidden />;
 }
