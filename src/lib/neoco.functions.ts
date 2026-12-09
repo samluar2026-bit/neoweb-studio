@@ -47,6 +47,7 @@ export const askNeoco = createServerFn({ method: "POST" })
 
       const openaiKey = process.env["OPENAI_API_KEY"];
       const groqKey = process.env["GROQ_API_KEY"];
+      const geminiKey = process.env["GEMINI_API_KEY"];
       const messages = [
         { role: "system" as const, content: SYSTEM },
         ...data.messages.map((message) => ({
@@ -135,9 +136,42 @@ export const askNeoco = createServerFn({ method: "POST" })
         }
       }
 
+      // Gemini se usa como último respaldo cuando OpenAI y todos los modelos Groq fallan.
+      if (!j && geminiKey) {
+        const geminiModels = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+        for (const model of geminiModels) {
+          try {
+            const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+              method: "POST",
+              headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SYSTEM }] },
+                contents: data.messages.map((message) => ({
+                  role: message.role === "assistant" ? "model" : "user",
+                  parts: [{ text: message.html ? `${message.content}\\n\\n[HTML ACTUAL DE LA WEB]\\n${message.html}` : message.content }],
+                })),
+                generationConfig: { maxOutputTokens: 2500, temperature: 0.6 },
+              }),
+            });
+            if (!geminiRes.ok) {
+              console.warn(`Gemini ${model} no disponible; probando el siguiente respaldo.`, geminiRes.status);
+              continue;
+            }
+            const geminiJson = await geminiRes.json() as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
+            const text = geminiJson.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+            if (text.trim()) {
+              j = { choices: [{ message: { content: text }, finish_reason: geminiJson.candidates?.[0]?.finishReason }] };
+              break;
+            }
+          } catch (error) {
+            console.warn(`Gemini ${model} request failed; trying next fallback.`, error);
+          }
+        }
+      }
+
       if (!j) {
-        if (!openaiKey && !groqKey) console.error("No AI provider keys are configured on the server.");
-        else console.error("OpenAI and Groq providers could not complete the request.");
+        if (!openaiKey && !groqKey && !geminiKey) console.error("No AI provider keys are configured on the server.");
+        else console.error("All configured AI providers could not complete the request.");
         return { reply: "No pude conectar con el servidor ahora mismo. Inténtalo de nuevo.", steps: [], html: "", suggestions: [], error: true };
       }
       const raw = j.choices?.[0]?.message?.content ?? "{}";
