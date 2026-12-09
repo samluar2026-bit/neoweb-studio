@@ -235,13 +235,13 @@ export const askNeoco = createServerFn({ method: "POST" })
       }
       const html = htmlPart.replace(/^\s*```(html)?/, "").replace(/```\s*$/, "").trim();
       let project: { framework: "react-ts" | "vue" | "svelte"; files: Record<string, string> } | undefined;
-      const projectMarker = /PROJECT_FILES\\s*:?[ \\t]*/i.exec(raw);
+      const projectMarker = /PROJECT_FILES\s*:?[ \t]*/i.exec(raw);
       const projectAt = projectMarker?.index ?? -1;
       if (projectAt >= 0 && projectMarker) {
         head = raw.slice(0, projectAt);
         const projectText = raw.slice(projectAt + projectMarker[0].length).split("<<<HTML>>>")[0]
-          .replace(/^\\s*```(?:json)?\\s*/i, "")
-          .replace(/\\s*```\\s*$/, "")
+          .replace(/^\s*```(?:json)?\s*/i, "")
+          .replace(/\s*```\s*$/, "")
           .trim();
         try {
           const parsed = extractJsonObject(projectText) as { framework?: string; files?: Record<string, unknown> } | null;
