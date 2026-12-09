@@ -184,6 +184,19 @@ export const askNeoco = createServerFn({ method: "POST" })
         if (at > 0) { htmlPart = raw.slice(at).replace(/\\n/g, "\n").replace(/\\"/g, '"'); head = raw.slice(0, at); }
       }
       const html = htmlPart.replace(/^\s*```(html)?/, "").replace(/```\s*$/, "").trim();
+      let project: { framework: "react-ts" | "vue" | "svelte"; files: Record<string, string> } | undefined;
+      const projectAt = raw.indexOf("PROJECT_FILES");
+      if (projectAt >= 0) {
+        head = raw.slice(0, projectAt);
+        const projectText = raw.slice(projectAt + "PROJECT_FILES".length).split("<<<HTML>>>")[0].replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+        try {
+          const parsed = JSON.parse(projectText) as { framework?: string; files?: Record<string, string> };
+          if (["react-ts", "vue", "svelte"].includes(parsed.framework ?? "") && parsed.files && typeof parsed.files === "object") {
+            const files = Object.fromEntries(Object.entries(parsed.files).filter(([path, code]) => path.startsWith("/") && typeof code === "string" && code.length <= 150000).slice(0, 40));
+            if (Object.keys(files).length) project = { framework: parsed.framework as "react-ts" | "vue" | "svelte", files };
+          }
+        } catch (error) { console.warn("Invalid framework project payload.", error); }
+      }
       let p: Record<string, unknown> = { reply: head.trim() };
       try { p = JSON.parse(head.slice(head.indexOf("{"), head.lastIndexOf("}") + 1)) as Record<string, unknown>; } catch {
         const r = /"reply"\s*:\s*"([^"]*)"/.exec(head);
@@ -194,6 +207,7 @@ export const askNeoco = createServerFn({ method: "POST" })
         reply: String(p["reply"] ?? ""),
         steps: steps.map((s) => ({ name: String(s.name ?? "Función"), detail: String(s.detail ?? ""), icon: String(s.icon ?? "heart"), svg: s.svg && s.svg.path && s.svg.path.length <= 3000 ? { viewBox: String(s.svg.viewBox ?? "0 0 24 24"), path: s.svg.path } : undefined })),
         html,
+        project,
         suggestions: Array.isArray(p["suggestions"]) ? (p["suggestions"] as unknown[]).map(String).slice(0, 4) : [],
         error: false,
       };
