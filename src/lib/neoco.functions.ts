@@ -32,6 +32,51 @@ Si creas o modificas una web HTML, después del JSON escribe una línea exacta <
 Si solo conversas o respondes feedback, steps debe ser [] y no escribas <<<HTML>>>.
 Si el usuario pide React, TSX o TypeScript, usa react-ts; si pide Vue, usa vue; si pide Svelte, usa svelte. Cada función anunciada en steps debe estar implementada realmente en el código y tener una acción funcional. No anuncies funciones ficticias. Para peticiones HTML normales conserva el formato HTML actual. Elige 4 a 7 steps según el trabajo real. No afirmes que conectaste servicios externos si no están realmente conectados.`;
 
+
+function extractJsonObject(source: string): Record<string, unknown> | null {
+  const start = source.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < source.length; i++) {
+    const char = source[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}" && --depth === 0) {
+      try {
+        const parsed: unknown = JSON.parse(source.slice(start, i + 1));
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+      } catch { return null; }
+    }
+  }
+  return null;
+}
+
+function extractLooseResponseFields(source: string): Record<string, unknown> {
+  const replyMatch = /"reply"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/.exec(source);
+  const stepsMatch = /"steps"\\s*:\\s*(\\[[\\s\\S]*?\\])\\s*(?:,|$)/.exec(source);
+  let steps: unknown[] | undefined;
+  if (stepsMatch?.[1]) {
+    try {
+      const parsed: unknown = JSON.parse(stepsMatch[1]);
+      if (Array.isArray(parsed)) steps = parsed;
+    } catch { /* Ignore malformed partial steps. */ }
+  }
+  let reply = "";
+  if (replyMatch?.[1]) {
+    try { reply = JSON.parse(`"${replyMatch[1]}"`) as string; }
+    catch { reply = replyMatch[1]; }
+  }
+  return { reply: reply || source.trim(), ...(steps ? { steps } : {}) };
+}
+
 export const askNeoco = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ messages: z.array(Msg).max(30) }).parse(d))
   .handler(async ({ data }) => {
@@ -156,9 +201,11 @@ export const askNeoco = createServerFn({ method: "POST" })
               system: SYSTEM + "\n\nREGLAS DE DISEÑO PARA WEBS:\n" + neocoReadme,
               messages: data.messages.map((message) => ({
                 role: message.role,
-                content: message.html
-                  ? `${message.content}\\n\\n[HTML ACTUAL DE LA WEB]\\n${message.html}`
-                  : message.content,
+                content: message.project
+                  ? `${message.content}\n\n[PROYECTO ACTUAL ${message.project.framework} - conserva estos archivos al editar]\n${JSON.stringify(message.project.files)}`
+                  : message.html
+                    ? `${message.content}\n\n[HTML ACTUAL DE LA WEB]\n${message.html}`
+                    : message.content,
               })),
             }),
           });
@@ -200,12 +247,31 @@ export const askNeoco = createServerFn({ method: "POST" })
           }
         } catch (error) { console.warn("Invalid framework project payload.", error); }
       }
-      let p: Record<string, unknown> = { reply: head.trim() };
-      try { p = JSON.parse(head.slice(head.indexOf("{"), head.lastIndexOf("}") + 1)) as Record<string, unknown>; } catch {
-        const r = /"reply"\s*:\s*"([^"]*)"/.exec(head);
-        if (r?.[1]) p = { reply: r[1] };
+      const p = extractJsonObject(head) ?? extractLooseResponseFields(head);
+      const rawSteps = Array.isArray(p["steps"]) ? p["steps"] : [];
+      const steps = rawSteps.slice(0, 7).flatMap((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+        const step = entry as { name?: unknown; detail?: unknown; icon?: unknown; svg?: { viewBox?: unknown; path?: unknown } };
+        const name = String(step.name ?? "").trim();
+        if (!name) return [];
+        const path = typeof step.svg?.path === "string" && step.svg.path.length <= 3000 ? step.svg.path : undefined;
+        return [{
+          name: name.slice(0, 100),
+          detail: String(step.detail ?? "").slice(0, 300),
+          icon: ["heart", "code", "file", "database", "palette", "gamepad", "layout", "script"].includes(String(step.icon)) ? String(step.icon) : "heart",
+          svg: path ? { viewBox: String(step.svg?.viewBox ?? "0 0 24 24"), path } : undefined,
+        }];
+      });
+      if ((html || project) && steps.length === 0) {
+        console.warn("NEOCO returned a web artifact without valid progress steps.");
+        steps.push({
+          name: project ? "Preparar archivos del proyecto" : "Generar documento de la web",
+          detail: project
+            ? `Se recibieron ${Object.keys(project.files).length} archivos para ${project.framework}.`
+            : "Se recibió el documento HTML generado.",
+          icon: project ? "file" : "code",
+        });
       }
-      const steps = Array.isArray(p["steps"]) ? (p["steps"] as { name?: string; detail?: string; icon?: string; svg?: { viewBox?: string; path?: string } }[]) : [];
       return {
         reply: String(p["reply"] ?? ""),
         steps: steps.map((s) => ({ name: String(s.name ?? "Función"), detail: String(s.detail ?? ""), icon: String(s.icon ?? "heart"), svg: s.svg && s.svg.path && s.svg.path.length <= 3000 ? { viewBox: String(s.svg.viewBox ?? "0 0 24 24"), path: s.svg.path } : undefined })),
