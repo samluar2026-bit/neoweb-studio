@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({
 });
 
 type Step = { name: string; detail: string; icon: string; svg?: { viewBox: string; path: string } };
-type Msg = { role: "user" | "assistant"; content: string; steps?: Step[]; html?: string; project?: NeocoProject };
+type Msg = { role: "user" | "assistant"; content: string; steps?: Step[]; html?: string; project?: NeocoProject; publishedUrl?: string; publishStatus?: string; publishError?: string };
 
 const START = [
   "Crear una web de una cafetería para mi empresa",
@@ -68,6 +68,7 @@ function Index() {
   const [vercelPanelOpen, setVercelPanelOpen] = useState(false);
   const [vercelToken, setVercelToken] = useState("");
   const [vercelConnected, setVercelConnected] = useState(false);
+  const [vercelCanPublish, setVercelCanPublish] = useState(false);
   const [vercelUsername, setVercelUsername] = useState("");
   const [vercelBusy, setVercelBusy] = useState(false);
   const [vercelError, setVercelError] = useState("");
@@ -81,7 +82,9 @@ function Index() {
     return id;
   };
 
-  const callVercelConnect = async (payload: { action: "connect" | "status" | "disconnect"; deviceId: string; token?: string }) => {
+  const getVercelAccessKey = () => window.localStorage.getItem("neoco-vercel-access-key") ?? "";
+  
+  const callVercelConnect = async (payload: { action: "connect" | "status" | "disconnect"; deviceId: string; token?: string; accessKey?: string }) => {
     const response = await fetch("https://dccnzocxqlsaspceprjo.supabase.co/functions/v1/vercel-connect", {
       method: "POST",
       headers: {
@@ -92,14 +95,15 @@ function Index() {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "No se pudo conectar con Vercel.");
-    return result as { connected: boolean; username?: string | null };
+    return result as { connected: boolean; username?: string | null; accessKey?: string; canPublish?: boolean };
   };
 
   useEffect(() => {
     try {
       const deviceId = getVercelDeviceId();
-      void callVercelConnect({ action: "status", deviceId }).then((result) => {
+      void callVercelConnect({ action: "status", deviceId, accessKey: getVercelAccessKey() }).then((result) => {
         setVercelConnected(result.connected);
+        setVercelCanPublish(result.canPublish === true);
         setVercelUsername(result.username ?? "");
       }).catch(() => {});
     } catch { /* Device storage may be unavailable. */ }
@@ -119,6 +123,8 @@ function Index() {
         token: vercelToken.trim(),
       });
       setVercelConnected(true);
+      setVercelCanPublish(result.canPublish === true);
+      if (result.accessKey) window.localStorage.setItem("neoco-vercel-access-key", result.accessKey);
       setVercelUsername(result.username ?? "");
       setVercelToken("");
       setVercelPanelOpen(false);
@@ -133,8 +139,10 @@ function Index() {
     setVercelBusy(true);
     setVercelError("");
     try {
-      await callVercelConnect({ action: "disconnect", deviceId: getVercelDeviceId() });
+      await callVercelConnect({ action: "disconnect", deviceId: getVercelDeviceId(), accessKey: getVercelAccessKey() });
+      window.localStorage.removeItem("neoco-vercel-access-key");
       setVercelConnected(false);
+      setVercelCanPublish(false);
       setVercelUsername("");
       setVercelToken("");
     } catch (error) {
@@ -170,6 +178,20 @@ function Index() {
   }, [credits, creditsReady]);
   const end = useRef<HTMLDivElement>(null);
 
+  const callVercelPublish = async (payload: { deviceId: string; accessKey: string; name: string; framework: "html" | "react-ts" | "vue" | "svelte"; files: Record<string, string> }) => {
+    const response = await fetch("https://dccnzocxqlsaspceprjo.supabase.co/functions/v1/vercel-publish", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrEvs_CfIIIdMU",
+      },
+      body: JSON.stringify({ action: "publish", ...payload }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "No se pudo publicar en Vercel.");
+    return result as { url: string; readyState: string; deploymentId: string };
+  };
+
   const m = useMutation({
     mutationFn: (history: Msg[]) => {
       const latestWebIndex = history.findLastIndex((x) => Boolean(x.html || x.project));
@@ -180,9 +202,28 @@ function Index() {
         ...(i === latestWebIndex && x.project ? { project: x.project } : {}),
       })) } });
     },
-    onSuccess: (r) => {
+    onSuccess: (r, history) => {
       setShown(0);
+      const previousArtifact = [...history].reverse().find((item) => item.html || item.project);
+      const artifact = r.project ? { project: r.project } : r.html ? { html: r.html } : previousArtifact?.project ? { project: previousArtifact.project } : previousArtifact?.html ? { html: previousArtifact.html } : null;
+      const assistantIndex = history.length;
       setMsgs((p) => [...p, { role: "assistant", content: r.reply, steps: r.steps, html: r.html, project: r.project }]);
+      if (r.publishRequested) {
+        if (!artifact) {
+          setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishError: "No encontré una web lista para publicar." } : item));
+        } else if (!vercelCanPublish) {
+          setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishError: "Conecta o vuelve a conectar Vercel para activar la publicación." } : item));
+        } else {
+          const framework = artifact.project?.framework ?? "html";
+          const files = artifact.project
+            ? Object.fromEntries(Object.entries(artifact.project.files).map(([path, code]) => [path.replace(/^\/+/, ""), code]))
+            : { "index.html": artifact.html ?? "" };
+          const name = "neoco-" + getVercelDeviceId().slice(0, 8) + "-" + window.crypto.randomUUID().slice(0, 6);
+          void callVercelPublish({ deviceId: getVercelDeviceId(), accessKey: getVercelAccessKey(), name, framework, files })
+            .then((result) => setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishedUrl: result.url, publishStatus: result.readyState } : item)))
+            .catch((error) => setMsgs((current) => current.map((item, index) => index === assistantIndex ? { ...item, publishError: error instanceof Error ? error.message : "No se pudo publicar." } : item)));
+        }
+      }
       if (r.suggestions.length) setSuggestions(r.suggestions);
     },
   });
@@ -262,7 +303,7 @@ function Index() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          {vercelConnected ? (
+          {vercelConnected && vercelCanPublish ? (
             <>
               <p className="text-sm text-muted-foreground">Conectado como <span className="font-medium text-foreground">{vercelUsername || "usuario de Vercel"}</span>.</p>
               <button type="button" onClick={disconnectVercel} disabled={vercelBusy} className="mt-3 w-full rounded-xl border border-border px-3 py-2 text-sm font-medium transition hover:bg-secondary disabled:opacity-50">
@@ -271,6 +312,7 @@ function Index() {
             </>
           ) : (
             <>
+              {vercelConnected && <p className="mb-3 text-sm text-muted-foreground">Tu conexión anterior sigue guardada, pero necesita actualizarse una vez para habilitar la publicación segura.</p>}
               <p className="mb-3 text-sm text-muted-foreground">Pega tu token personal de Vercel. Se guarda de forma segura en el servidor y no se envía a la IA.</p>
               <input
                 type="password"
@@ -333,6 +375,12 @@ function Index() {
                       <Monitor className="h-4 w-4 text-heart" aria-hidden /> Ver la web creada
                     </button>
                   )}
+                  {x.publishedUrl && (
+                    <a href={x.publishedUrl} target="_blank" rel="noreferrer" className="inline-flex rounded-xl bg-secondary px-4 py-2.5 text-sm font-medium underline underline-offset-4">
+                      {x.publishStatus === "READY" ? "Web publicada: " : "Despliegue en proceso: "}{x.publishedUrl}
+                    </a>
+                  )}
+                  {x.publishError && <p role="status" className="text-sm text-red-500">{x.publishError}</p>}
                   <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
                     <span className="text-xs text-muted-foreground">¿Te sirvió esta respuesta?</span>
                     <div className="flex items-center gap-2">
