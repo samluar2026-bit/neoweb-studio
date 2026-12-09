@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Heart, Monitor, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { ArrowUp, Check, Heart, Monitor, ThumbsDown, ThumbsUp, Triangle, X } from "lucide-react";
 import { askNeoco } from "@/lib/neoco.functions";
 import { NeocoLogo, StepIcon } from "@/components/neoco/icons";
 import { ProjectPreview, type NeocoProject } from "@/components/neoco/project-preview";
@@ -64,6 +64,84 @@ function Index() {
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
   const [credits, setCredits] = useState(8);
   const [creditsReady, setCreditsReady] = useState(false);
+  const [vercelPanelOpen, setVercelPanelOpen] = useState(false);
+  const [vercelToken, setVercelToken] = useState("");
+  const [vercelConnected, setVercelConnected] = useState(false);
+  const [vercelUsername, setVercelUsername] = useState("");
+  const [vercelBusy, setVercelBusy] = useState(false);
+  const [vercelError, setVercelError] = useState("");
+
+  const getVercelDeviceId = () => {
+    let id = window.localStorage.getItem("neoco-vercel-device-id");
+    if (!id) {
+      id = window.crypto.randomUUID();
+      window.localStorage.setItem("neoco-vercel-device-id", id);
+    }
+    return id;
+  };
+
+  const callVercelConnect = async (payload: { action: "connect" | "status" | "disconnect"; deviceId: string; token?: string }) => {
+    const response = await fetch("https://dccnzocxqlsaspceprjo.supabase.co/functions/v1/vercel-connect", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjY256b2N4cWxzYXNwY2VwcmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3ODQ0MDAsImV4cCI6MjExMjM2MDQwMH0.2kTFpzmPa24sB30T8RDWRxzBgrdqtrEvs_CfIIIdMU",
+      },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "No se pudo conectar con Vercel.");
+    return result as { connected: boolean; username?: string | null };
+  };
+
+  useEffect(() => {
+    try {
+      const deviceId = getVercelDeviceId();
+      void callVercelConnect({ action: "status", deviceId }).then((result) => {
+        setVercelConnected(result.connected);
+        setVercelUsername(result.username ?? "");
+      }).catch(() => {});
+    } catch { /* Device storage may be unavailable. */ }
+  }, []);
+
+  const saveVercelToken = async () => {
+    if (!vercelToken.trim()) {
+      setVercelError("Pega tu token de Vercel.");
+      return;
+    }
+    setVercelBusy(true);
+    setVercelError("");
+    try {
+      const result = await callVercelConnect({
+        action: "connect",
+        deviceId: getVercelDeviceId(),
+        token: vercelToken.trim(),
+      });
+      setVercelConnected(true);
+      setVercelUsername(result.username ?? "");
+      setVercelToken("");
+      setVercelPanelOpen(false);
+    } catch (error) {
+      setVercelError(error instanceof Error ? error.message : "No se pudo conectar.");
+    } finally {
+      setVercelBusy(false);
+    }
+  };
+
+  const disconnectVercel = async () => {
+    setVercelBusy(true);
+    setVercelError("");
+    try {
+      await callVercelConnect({ action: "disconnect", deviceId: getVercelDeviceId() });
+      setVercelConnected(false);
+      setVercelUsername("");
+      setVercelToken("");
+    } catch (error) {
+      setVercelError(error instanceof Error ? error.message : "No se pudo desconectar.");
+    } finally {
+      setVercelBusy(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -135,6 +213,17 @@ function Index() {
       <header className="flex items-center gap-3 px-5 py-4">
         <NeocoLogo className="h-9 w-9" />
         <span className="text-lg font-semibold tracking-wide">NEOCO</span>
+        <button
+          type="button"
+          onClick={() => { setVercelPanelOpen((open) => !open); setVercelError(""); }}
+          aria-label="Conectar Vercel"
+          aria-expanded={vercelPanelOpen}
+          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground transition hover:bg-accent"
+        >
+          <Triangle className="h-5 w-5 fill-current" aria-hidden />
+          <Heart className="absolute -right-1 -top-1 h-3.5 w-3.5 fill-current text-rose-500" aria-hidden />
+          {vercelConnected && <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-emerald-500" />}
+        </button>
         <div className="ml-auto flex min-w-28 flex-col gap-1.5" aria-label={`Créditos: ${credits} de 8`}>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Créditos</span><span className="tabular-nums">{credits}/8</span>
@@ -144,6 +233,47 @@ function Index() {
           </div>
         </div>
       </header>
+
+      {vercelPanelOpen && (
+        <div className="fixed right-4 top-20 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-4 shadow-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 font-semibold">
+              <Triangle className="h-4 w-4 fill-current" />
+              <span>Conectar Vercel</span>
+              <Heart className="h-3.5 w-3.5 fill-current text-rose-500" />
+            </div>
+            <button type="button" onClick={() => setVercelPanelOpen(false)} aria-label="Cerrar" className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          {vercelConnected ? (
+            <>
+              <p className="text-sm text-muted-foreground">Conectado como <span className="font-medium text-foreground">{vercelUsername || "usuario de Vercel"}</span>.</p>
+              <button type="button" onClick={disconnectVercel} disabled={vercelBusy} className="mt-3 w-full rounded-xl border border-border px-3 py-2 text-sm font-medium transition hover:bg-secondary disabled:opacity-50">
+                {vercelBusy ? "Desconectando..." : "Desconectar cuenta"}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-muted-foreground">Pega tu token personal de Vercel. Se guarda de forma segura en el servidor y no se envía a la IA.</p>
+              <input
+                type="password"
+                autoComplete="off"
+                value={vercelToken}
+                onChange={(event) => setVercelToken(event.target.value)}
+                placeholder="Token de Vercel"
+                aria-label="Token de Vercel"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+              />
+              {vercelError && <p role="alert" className="mt-2 text-sm text-red-500">{vercelError}</p>}
+              <button type="button" onClick={saveVercelToken} disabled={vercelBusy || !vercelToken.trim()} className="mt-3 w-full rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground transition disabled:opacity-50">
+                {vercelBusy ? "Comprobando..." : "Save"}
+              </button>
+            </>
+          )}
+          {vercelConnected && vercelError && <p role="alert" className="mt-2 text-sm text-red-500">{vercelError}</p>}
+        </div>
+      )}
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-44">
         {msgs.length === 0 && (
