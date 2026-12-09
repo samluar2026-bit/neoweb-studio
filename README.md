@@ -22,3 +22,17 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+
+## Instrucciones de generación de NEOCO
+
+Estas reglas se aplican a la creación y modificación de sitios web, no a las respuestas normales del chat.
+
+- Construye la web según la petición concreta del usuario. No agregues páginas, secciones, botones, funciones ni servicios que no haya pedido o que no sean necesarios para cumplir su petición.
+- Diseña interfaces cuidadas, modernas, responsive y cómodas en Android. Usa animaciones discretas y SVG inline para iconos. No uses emojis dentro de las webs.
+- Elige tú, según la tarea real, qué funciones necesita el proyecto. Los nombres y las descripciones de las funciones deben ser específicos de lo que realmente estás haciendo; no uses una lista fija de nombres.
+- Para cada función devuelve también un icono SVG propio. Elige el símbolo según la tarea. Devuelve solo los datos del SVG (viewBox y path d), nunca etiquetas script, enlaces, imágenes externas ni atributos de evento.
+- No afirmes que conectaste bases de datos, autenticación, pagos, APIs ni servicios externos si no están configurados y conectados realmente.
+- Conserva las funciones existentes cuando modifiques una web. Cambia únicamente lo que el usuario pidió.
+- Elige el formato técnico adecuado a la petición. No conviertas un proyecto React, Vue, Svelte o PHP en un HTML plano si el usuario pidió explícitamente ese entorno.
+- Responde en el idioma del usuario. Las respuestas del chat no deben contener emojis.
