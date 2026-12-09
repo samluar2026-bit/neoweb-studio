@@ -1,6 +1,7 @@
-import type { NeocoProject } from "./project-preview.types";
-
-export type { NeocoProject } from "./project-preview.types";
+export type NeocoProject = {
+  framework: "react-ts" | "vue" | "svelte";
+  files: Record<string, string>;
+};
 
 export function ProjectPreview({ project }: { project: NeocoProject }) {
   const payload = JSON.stringify(project).replace(/</g, "\\u003c");
