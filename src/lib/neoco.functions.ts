@@ -30,8 +30,6 @@ Cuando crees una web nueva, genera un único documento HTML completo, moderno, r
 export const askNeoco = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ messages: z.array(Msg).max(30) }).parse(d))
   .handler(async ({ data }) => {
-    const key = process.env["GROQ_API_KEY"];
-    if (!key) return { reply: "Falta conectar la clave de Groq para que pueda pensar.", steps: [], html: "", suggestions: [], error: true };
     try {
       const latestUserMessage = [...data.messages].reverse().find((message) => message.role === "user")?.content.trim() ?? "";
       const hasCurrentWeb = data.messages.some((message) => Boolean(message.html?.trim()));
@@ -45,6 +43,9 @@ export const askNeoco = createServerFn({ method: "POST" })
           error: false,
         };
       }
+
+      const key = process.env["GROQ_API_KEY"];
+      if (!key) return { reply: "Falta conectar la clave de Groq para que pueda pensar.", steps: [], html: "", suggestions: [], error: true };
 
       let res: Response | null = null;
       for (const model of ["qwen/qwen3.8-27b", "openai/gpt-oss-120b"]) {
