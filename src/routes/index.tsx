@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Heart, Monitor, X } from "lucide-react";
+import { ArrowUp, Check, Heart, Monitor, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { askNeoco } from "@/lib/neoco.functions";
 import { NeocoLogo, StepIcon } from "@/components/neoco/icons";
 
@@ -60,6 +60,7 @@ function Index() {
   const [suggestions, setSuggestions] = useState(START);
   const [shown, setShown] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
   const end = useRef<HTMLDivElement>(null);
 
   const m = useMutation({
@@ -118,8 +119,8 @@ function Index() {
               <div key={i} className="rise-in self-end max-w-[85%] rounded-2xl bg-secondary px-4 py-3 glow-dark">{x.content}</div>
             ) : (
               <div key={i} className="rise-in flex gap-3">
-                <Heart className="mt-1 h-5 w-5 shrink-0 fill-current text-muted-foreground" aria-hidden />
-                <div className="min-w-0 flex-1 space-y-3">
+                <Heart className="assistant-heart-cycle mt-1 h-5 w-5 shrink-0 fill-current" aria-hidden />
+                <div className="min-w-0 flex-1 space-y-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
                   <p className="text-lg leading-relaxed text-muted-foreground"><TypingText text={x.content} /></p>
                   {x.steps && x.steps.length > 0 && (
                     <div className="space-y-2 rounded-2xl bg-panel p-3 glow-dark">
@@ -143,6 +144,39 @@ function Index() {
                       <Monitor className="h-4 w-4 text-heart" aria-hidden /> Ver la web creada
                     </button>
                   )}
+                  <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
+                    <span className="text-xs text-muted-foreground">¿Te sirvió esta respuesta?</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Me gusta"
+                        aria-pressed={feedback[i] === "like"}
+                        onClick={() => setFeedback((current) => {
+                          const next = { ...current };
+                          if (next[i] === "like") delete next[i];
+                          else next[i] = "like";
+                          return next;
+                        })}
+                        className={`rounded-lg border p-2 transition-colors ${feedback[i] === "like" ? "border-white bg-white text-gray-900" : "border-border bg-transparent text-muted-foreground hover:bg-secondary"}`}
+                      >
+                        <ThumbsUp className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="No me gusta"
+                        aria-pressed={feedback[i] === "dislike"}
+                        onClick={() => setFeedback((current) => {
+                          const next = { ...current };
+                          if (next[i] === "dislike") delete next[i];
+                          else next[i] = "dislike";
+                          return next;
+                        })}
+                        className={`rounded-lg border p-2 transition-colors ${feedback[i] === "dislike" ? "border-gray-300 bg-gray-200 text-gray-700" : "border-border bg-transparent text-muted-foreground hover:bg-secondary"}`}
+                      >
+                        <ThumbsDown className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             );
