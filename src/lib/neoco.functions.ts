@@ -43,7 +43,7 @@ function extractJsonObject(source: string): Record<string, unknown> | null {
     const char = source[i];
     if (inString) {
       if (escaped) escaped = false;
-      else if (char === "\\\\") escaped = true;
+      else if (char === "\\") escaped = true;
       else if (char === '"') inString = false;
       continue;
     }
@@ -60,8 +60,8 @@ function extractJsonObject(source: string): Record<string, unknown> | null {
 }
 
 function extractLooseResponseFields(source: string): Record<string, unknown> {
-  const replyMatch = /"reply"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/.exec(source);
-  const stepsMatch = /"steps"\\s*:\\s*(\\[[\\s\\S]*?\\])\\s*(?:,|$)/.exec(source);
+  const replyMatch = /"reply"\s*:\s*"((?:\\.|[^"\\])*)"/.exec(source);
+  const stepsMatch = /"steps"\s*:\s*(\[[\s\S]*?\])\s*(?:,|$)/.exec(source);
   let steps: unknown[] | undefined;
   if (stepsMatch?.[1]) {
     try {
@@ -71,7 +71,7 @@ function extractLooseResponseFields(source: string): Record<string, unknown> {
   }
   let reply = "";
   if (replyMatch?.[1]) {
-    try { reply = JSON.parse(`"${replyMatch[1]}"`) as string; }
+    try { reply = JSON.parse(\`"\${replyMatch[1]}"\`) as string; }
     catch { reply = replyMatch[1]; }
   }
   return { reply: reply || source.trim(), ...(steps ? { steps } : {}) };
