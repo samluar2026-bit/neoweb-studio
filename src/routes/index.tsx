@@ -66,8 +66,18 @@ function Index() {
 
   useEffect(() => {
     try {
-      const saved = Number(window.localStorage.getItem("neoco-credits"));
-      if (Number.isFinite(saved) && saved >= 0 && saved <= 10) setCredits(saved);
+      const savedValue = window.localStorage.getItem("neoco-credits");
+      const initialized = window.localStorage.getItem("neoco-credits-v2");
+      const saved = savedValue === null ? null : Number(savedValue);
+      // The previous initialization treated a missing value as 0 and saved it.
+      // Restore the initial balance once for fresh installs and affected old installs.
+      if (savedValue === null || (saved === 0 && initialized !== "true")) {
+        setCredits(10);
+        window.localStorage.setItem("neoco-credits", "10");
+      } else if (saved !== null && Number.isFinite(saved) && saved >= 0 && saved <= 10) {
+        setCredits(saved);
+      }
+      window.localStorage.setItem("neoco-credits-v2", "true");
     } catch { /* Local storage may be unavailable. */ }
     setCreditsReady(true);
   }, []);
