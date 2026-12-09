@@ -61,6 +61,21 @@ function Index() {
   const [shown, setShown] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
+  const [credits, setCredits] = useState(10);
+  const [creditsReady, setCreditsReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem("neoco-credits"));
+      if (Number.isFinite(saved) && saved >= 0 && saved <= 10) setCredits(saved);
+    } catch { /* Local storage may be unavailable. */ }
+    setCreditsReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!creditsReady) return;
+    try { window.localStorage.setItem("neoco-credits", String(credits)); } catch { /* Ignore storage restrictions. */ }
+  }, [credits, creditsReady]);
   const end = useRef<HTMLDivElement>(null);
 
   const m = useMutation({
@@ -91,6 +106,12 @@ function Index() {
   const send = (text: string) => {
     const t = text.trim();
     if (!t || m.isPending) return;
+    if (credits <= 0) {
+      setMsgs((current) => [...current, { role: "assistant", content: "No tienes créditos, vuelve después." }]);
+      setInput("");
+      return;
+    }
+    setCredits((current) => Math.max(0, current - 1));
     const next = [...msgs, { role: "user" as const, content: t }];
     setMsgs(next); setInput(""); m.mutate(next);
   };
@@ -100,6 +121,14 @@ function Index() {
       <header className="flex items-center gap-3 px-5 py-4">
         <NeocoLogo className="h-9 w-9" />
         <span className="text-lg font-semibold tracking-wide">NEOCO</span>
+        <div className="ml-auto flex min-w-28 flex-col gap-1.5" aria-label={`Créditos: ${credits} de 10`}>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>Créditos</span><span className="tabular-nums">{credits}/10</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${credits * 10}%` }} />
+          </div>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-44">
