@@ -30,6 +30,29 @@ const START = [
   "Portafolio para un fotógrafo",
 ];
 
+function TypingText({ text }: { text: string }) {
+  const [visible, setVisible] = useState(0);
+
+  useEffect(() => {
+    setVisible(0);
+    if (!text) return;
+    const interval = window.setInterval(() => {
+      setVisible((current) => {
+        const next = Math.min(current + Math.max(1, Math.ceil(text.length / 160)), text.length);
+        if (next >= text.length) window.clearInterval(interval);
+        return next;
+      });
+    }, 18);
+    return () => window.clearInterval(interval);
+  }, [text]);
+
+  return (
+    <span className={visible < text.length ? "typing-caret" : ""}>
+      {text.slice(0, visible)}
+    </span>
+  );
+}
+
 function Index() {
   const ask = useServerFn(askNeoco);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -40,8 +63,14 @@ function Index() {
   const end = useRef<HTMLDivElement>(null);
 
   const m = useMutation({
-    mutationFn: (history: Msg[]) =>
-      ask({ data: { messages: history.map((x) => ({ role: x.role, content: x.role === "assistant" && x.html ? x.content + "\n[web generada]" : x.content })) } }),
+    mutationFn: (history: Msg[]) => {
+      const latestWebIndex = history.findLastIndex((x) => Boolean(x.html));
+      return ask({ data: { messages: history.map((x, i) => ({
+        role: x.role,
+        content: x.content,
+        ...(i === latestWebIndex && x.html ? { html: x.html } : {}),
+      })) } });
+    },
     onSuccess: (r) => {
       setShown(0);
       setMsgs((p) => [...p, { role: "assistant", content: r.reply, steps: r.steps, html: r.html }]);
@@ -91,7 +120,7 @@ function Index() {
               <div key={i} className="rise-in flex gap-3">
                 <Heart className="mt-1 h-5 w-5 shrink-0 fill-current text-muted-foreground" aria-hidden />
                 <div className="min-w-0 flex-1 space-y-3">
-                  <p className="text-lg leading-relaxed text-muted-foreground">{x.content}</p>
+                  <p className="text-lg leading-relaxed text-muted-foreground"><TypingText text={x.content} /></p>
                   {x.steps && x.steps.length > 0 && (
                     <div className="space-y-2 rounded-2xl bg-panel p-3 glow-dark">
                       {x.steps.slice(0, Math.min(visible + 1, x.steps.length)).map((s, k) => {
