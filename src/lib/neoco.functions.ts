@@ -1,3 +1,4 @@
+import neocoReadme from "../../README.md?raw";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
