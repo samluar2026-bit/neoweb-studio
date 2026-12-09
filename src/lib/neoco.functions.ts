@@ -37,7 +37,7 @@ export const askNeoco = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     try {
       const latestUserMessage = [...data.messages].reverse().find((message) => message.role === "user")?.content.trim() ?? "";
-      const hasCurrentWeb = data.messages.some((message) => Boolean(message.html?.trim()));
+      const hasCurrentWeb = data.messages.some((message) => Boolean(message.html?.trim() || message.project));
       const isApproval = /^(?:gracias[,! ]*)?(?:está perfecto|esta perfecto|está bien|esta bien|quedó bien|quedo bien|ya la probé|ya la probe|ya lo probé|ya lo probe|me gusta|todo perfecto|todo bien|así está bien|asi esta bien|funciona perfecto|funciona bien)[.!\s]*$/i.test(latestUserMessage);
       if (hasCurrentWeb && isApproval) {
         return {
