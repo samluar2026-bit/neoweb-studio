@@ -71,7 +71,7 @@ function extractLooseResponseFields(source: string): Record<string, unknown> {
   }
   let reply = "";
   if (replyMatch?.[1]) {
-    try { reply = JSON.parse(\`"\${replyMatch[1]}"\`) as string; }
+    try { reply = JSON.parse('"' + replyMatch[1] + '"') as string; }
     catch { reply = replyMatch[1]; }
   }
   return { reply: reply || source.trim(), ...(steps ? { steps } : {}) };
