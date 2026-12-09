@@ -62,23 +62,25 @@ function Index() {
   const [shown, setShown] = useState(0);
   const [preview, setPreview] = useState<{ html?: string; project?: NeocoProject } | null>(null);
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
-  const [credits, setCredits] = useState(10);
+  const [credits, setCredits] = useState(8);
   const [creditsReady, setCreditsReady] = useState(false);
 
   useEffect(() => {
     try {
       const savedValue = window.localStorage.getItem("neoco-credits");
-      const initialized = window.localStorage.getItem("neoco-credits-v2");
+      const initialized = window.localStorage.getItem("neoco-credits-v3");
       const saved = savedValue === null ? null : Number(savedValue);
-      // The previous initialization treated a missing value as 0 and saved it.
-      // Restore the initial balance once for fresh installs and affected old installs.
-      if (savedValue === null || (saved === 0 && initialized !== "true")) {
-        setCredits(10);
-        window.localStorage.setItem("neoco-credits", "10");
-      } else if (saved !== null && Number.isFinite(saved) && saved >= 0 && saved <= 10) {
+      // Initialize the new 8-credit balance once for existing and fresh installs.
+      if (initialized !== "true") {
+        setCredits(8);
+        window.localStorage.setItem("neoco-credits", "8");
+      } else if (saved !== null && Number.isFinite(saved) && saved >= 0 && saved <= 8) {
         setCredits(saved);
+      } else {
+        setCredits(8);
+        window.localStorage.setItem("neoco-credits", "8");
       }
-      window.localStorage.setItem("neoco-credits-v2", "true");
+      window.localStorage.setItem("neoco-credits-v3", "true");
     } catch { /* Local storage may be unavailable. */ }
     setCreditsReady(true);
   }, []);
@@ -133,12 +135,12 @@ function Index() {
       <header className="flex items-center gap-3 px-5 py-4">
         <NeocoLogo className="h-9 w-9" />
         <span className="text-lg font-semibold tracking-wide">NEOCO</span>
-        <div className="ml-auto flex min-w-28 flex-col gap-1.5" aria-label={`Créditos: ${credits} de 10`}>
+        <div className="ml-auto flex min-w-28 flex-col gap-1.5" aria-label={`Créditos: ${credits} de 8`}>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Créditos</span><span className="tabular-nums">{credits}/10</span>
+            <span>Créditos</span><span className="tabular-nums">{credits}/8</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${credits * 10}%` }} />
+            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${(credits / 8) * 100}%` }} />
           </div>
         </div>
       </header>
