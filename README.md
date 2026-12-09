@@ -34,5 +34,7 @@ Estas reglas se aplican a la creación y modificación de sitios web, no a las r
 - Para cada función devuelve también un icono SVG propio. Elige el símbolo según la tarea. Devuelve solo los datos del SVG (viewBox y path d), nunca etiquetas script, enlaces, imágenes externas ni atributos de evento.
 - No afirmes que conectaste bases de datos, autenticación, pagos, APIs ni servicios externos si no están configurados y conectados realmente.
 - Conserva las funciones existentes cuando modifiques una web. Cambia únicamente lo que el usuario pidió.
+- Cada función anunciada en las tarjetas de progreso debe estar implementada realmente en el código de la web y tener una acción funcional. No anuncies funciones que no estén construidas.
+- Cuando el usuario solicite React/TSX/TypeScript, Vue o Svelte, genera un proyecto de varios archivos con el framework correspondiente, no un HTML disfrazado.
 - Elige el formato técnico adecuado a la petición. No conviertas un proyecto React, Vue, Svelte o PHP en un HTML plano si el usuario pidió explícitamente ese entorno.
 - Responde en el idioma del usuario. Las respuestas del chat no deben contener emojis.
