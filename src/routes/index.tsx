@@ -407,6 +407,29 @@ function Index() {
 
       <main className="mx-auto flex min-h-0 w-full max-w-none flex-1 flex-col gap-4 overflow-hidden px-4 pb-44 sm:flex-row sm:gap-5 sm:pb-36">
         <aside className="hidden min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex sm:w-1/2 sm:flex-none">
+          <div className="mb-4 flex items-center gap-2">
+            <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <h2 className="text-sm font-semibold">Vista previa</h2>
+          </div>
+          <div className="flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
+            {workspaceArtifact?.project ? (
+              <ProjectPreview project={workspaceArtifact.project} />
+            ) : workspaceArtifact?.html ? (
+              <iframe title="Vista previa de la web" srcDoc={workspaceArtifact.html} sandbox="allow-scripts" className="h-full min-h-[420px] w-full flex-1 bg-card" />
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                <Heart key="workspace-heart" className="workspace-heart h-16 w-16 fill-current" aria-hidden />
+                <p className="text-sm text-muted-foreground">Tu espacio de trabajo</p>
+              </div>
+            )}
+          </div>
+          <div className="mt-4 rounded-xl bg-secondary/70 px-4 py-3">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tip</p>
+            <p key={workspaceTip} className="rise-in min-h-10 text-sm leading-relaxed text-muted-foreground" aria-live="polite">{workspaceTip}</p>
+          </div>
+        </aside>
+
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden sm:w-1/2 sm:flex-none">
         {msgs.length === 0 && (
           <div className="rise-in flex flex-1 flex-col items-center justify-center py-16 text-center">
             <Heart className="heart-pulse mb-6 h-14 w-14 fill-current text-muted-foreground" aria-hidden />
@@ -415,7 +438,7 @@ function Index() {
           </div>
         )}
 
-        <div className="flex flex-col gap-6 pt-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pt-4">
           {msgs.map((x, i) => {
             const isLast = i === msgs.length - 1;
             const visible = isLast ? shown : (x.steps?.length ?? 0);
@@ -502,29 +525,6 @@ function Index() {
           )}
           <div ref={end} />
         </div>
-        </aside>
-
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden sm:w-1/2 sm:flex-none">
-          <div className="mb-4 flex items-center gap-2">
-            <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden />
-            <h2 className="text-sm font-semibold">Vista previa</h2>
-          </div>
-          <div className="flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
-            {workspaceArtifact?.project ? (
-              <ProjectPreview project={workspaceArtifact.project} />
-            ) : workspaceArtifact?.html ? (
-              <iframe title="Vista previa de la web" srcDoc={workspaceArtifact.html} sandbox="allow-scripts" className="h-full min-h-[420px] w-full flex-1 bg-card" />
-            ) : (
-              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-                <Heart key="workspace-heart" className="workspace-heart h-16 w-16 fill-current" aria-hidden />
-                <p className="text-sm text-muted-foreground">Tu espacio de trabajo</p>
-              </div>
-            )}
-          </div>
-          <div className="mt-4 rounded-xl bg-secondary/70 px-4 py-3">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tip</p>
-            <p key={workspaceTip} className="rise-in min-h-10 text-sm leading-relaxed text-muted-foreground" aria-live="polite">{workspaceTip}</p>
-          </div>
         </section>
       </main>
 
