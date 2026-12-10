@@ -184,10 +184,10 @@ function Index() {
         window.localStorage.setItem("neoco-credits-last-refill-date", today);
       }
 
-      // One-time community grant: four credits for each browser profile.
-      if (window.localStorage.getItem("neoco-credits-bonus-2026-12-09") !== "true") {
-        balance += 4;
-        window.localStorage.setItem("neoco-credits-bonus-2026-12-09", "true");
+      // One-time global credit adjustment: set every browser profile to 2 credits.
+      if (window.localStorage.getItem("neoco-global-2-credits-2026-12-10") !== "true") {
+        balance = 2;
+        window.localStorage.setItem("neoco-global-2-credits-2026-12-10", "true");
       }
 
       setCredits(balance);
