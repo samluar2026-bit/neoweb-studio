@@ -179,7 +179,7 @@ function Index() {
   }, [credits, creditsReady]);
   const end = useRef<HTMLDivElement>(null);
 
-  const callVercelPublish = async (payload: { deviceId: string; accessKey: string; name: string; framework: "html" | "react-ts" | "vue" | "svelte"; files: Record<string, string> }) => {
+  const callVercelPublish = async (payload: { deviceId: string; accessKey: string; name: string; framework: "html" | "react-ts" | "vue" | "svelte" | "python"; files: Record<string, string> }) => {
     const response = await fetch("https://dccnzocxqlsaspceprjo.supabase.co/functions/v1/vercel-publish", {
       method: "POST",
       headers: {
@@ -467,7 +467,7 @@ function Index() {
       {preview !== null && (
         <div className="fixed inset-0 z-50 flex flex-col bg-background/95 p-3 backdrop-blur-sm">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-medium">Vista previa</span>
+            <Heart className="heart-fade h-6 w-6 fill-current" aria-label="NEOCO" />
             <button onClick={() => setPreview(null)} aria-label="Cerrar" className="rounded-lg p-2 hover:bg-secondary"><X className="h-5 w-5" /></button>
           </div>
           {preview.project ? <ProjectPreview project={preview.project} /> : <iframe title="Web creada" srcDoc={preview.html ?? ""} sandbox="allow-scripts" className="flex-1 rounded-xl border border-border bg-card" />}

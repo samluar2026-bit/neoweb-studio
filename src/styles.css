@@ -199,3 +199,6 @@
 @media (prefers-reduced-motion: reduce) {
   .assistant-heart-cycle { animation: none; color: var(--muted-foreground); filter: none; }
 }
+
+@utility heart-fade { animation: heartfade 3s ease-in-out forwards; }
+@keyframes heartfade { 0% { color: var(--heart); transform: scale(1.1); filter: drop-shadow(0 0 10px color-mix(in oklab, var(--heart) 50%, transparent)); } 100% { color: var(--muted-foreground); transform: scale(1); filter: none; } }
