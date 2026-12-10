@@ -17,7 +17,7 @@ export function ProjectPreview({ project }: { project: NeocoProject }) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
 html,body,#root{margin:0;width:100%;height:100%;min-height:100%;font-family:system-ui,sans-serif}
-body{background:#fff;color:#111;overflow:hidden}
+body{background:#fff;color:#111;overflow:auto}
 #root{position:relative;z-index:0}
 #loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#fff;opacity:1;visibility:visible;transition:opacity .75s cubic-bezier(.22,.8,.25,1),visibility .75s}
 #loading.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
@@ -70,10 +70,30 @@ const root = document.getElementById("root");
 if (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);
 \`;
     }
+  } else if (project.framework === "vue") {
+    const appPath = files["/src/App.vue"] ? "/src/App.vue" : files["/App.vue"] ? "/App.vue" : null;
+    if (!appPath) throw new Error("El proyecto Vue no incluye App.vue.");
+    if (appPath === "/App.vue") files["/src/App.vue"] = files[appPath];
+    if (!files["/src/main.js"] && !files["/src/main.ts"]) {
+      const cssPath = files["/styles.css"] ? "../styles.css" : files["/src/style.css"] ? "./style.css" : null;
+      files["/src/main.js"] = 'import { createApp } from "vue";\\nimport App from "./App.vue";\\n' +
+        (cssPath ? 'import "' + cssPath + '";\\n' : "") +
+        'createApp(App).mount("#app");';
+    }
+  } else if (project.framework === "svelte") {
+    const appPath = files["/src/App.svelte"] ? "/src/App.svelte" : files["/App.svelte"] ? "/App.svelte" : null;
+    if (!appPath) throw new Error("El proyecto Svelte no incluye App.svelte.");
+    if (appPath === "/App.svelte") files["/src/App.svelte"] = files[appPath];
+    if (!files["/src/main.js"] && !files["/src/main.ts"]) {
+      const cssPath = files["/styles.css"] ? "../styles.css" : files["/src/style.css"] ? "./style.css" : null;
+      files["/src/main.js"] = 'import App from "./App.svelte";\\n' +
+        (cssPath ? 'import "' + cssPath + '";\\n' : "") +
+        'const app = new App({ target: document.getElementById("app") });\\nexport default app;';
+    }
   }
-  const app = React.createElement(SandpackProvider, { template: templates[project.framework], files, theme: "auto" },
-    React.createElement(SandpackLayout, null,
-      React.createElement(SandpackPreview, { showOpenInCodeSandbox: false, showRefreshButton: true })
+  const app = React.createElement(SandpackProvider, { template: templates[project.framework], files, theme: "light" },
+    React.createElement(SandpackLayout, { style: { height: "100%", width: "100%", minHeight: 0, flexDirection: "column" } },
+      React.createElement(SandpackPreview, { showOpenInCodeSandbox: false, showRefreshButton: true, style: { height: "100%", width: "100%", minHeight: 0, flex: 1, overflow: "auto" } })
     )
   );
   createRoot(document.getElementById("root")).render(app);
