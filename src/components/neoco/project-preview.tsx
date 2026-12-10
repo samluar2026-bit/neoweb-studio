@@ -17,8 +17,10 @@ export function ProjectPreview({ project }: { project: NeocoProject }) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
 html,body,#root{margin:0;width:100%;height:100%;min-height:100%;font-family:system-ui,sans-serif}
-body{background:#fff;color:#111;overflow:auto}
-#root{position:relative;z-index:0}
+body{background:#fff;color:#111;overflow:hidden}
+#root{position:relative;z-index:0;overflow:hidden}
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
 #loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#fff;opacity:1;visibility:visible;transition:opacity .75s cubic-bezier(.22,.8,.25,1),visibility .75s}
 #loading.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 .loader-card{width:min(280px,80%);display:flex;flex-direction:column;align-items:center;gap:14px;color:#64748b;animation:loader-enter .65s cubic-bezier(.2,.8,.2,1) both}
@@ -48,29 +50,22 @@ try {
   const { SandpackProvider, SandpackLayout, SandpackPreview } = await import("@codesandbox/sandpack-react");
   const templates = { "react-ts": "react-ts", "vue": "vue", "svelte": "svelte" };
   const files = Object.fromEntries(Object.entries(project.files || {}).map(([path, code]) => [path.startsWith("/") ? path : "/" + path, code]));
-  // Sandpack's React template needs a concrete entry file. Generated projects
-  // usually provide App.tsx and supporting .tsx/.ts modules, not index.tsx.
+  // Sandpack starts React projects from /src/index.tsx. Normalize root-level
+  // entry files so generated code is actually rendered instead of the template demo.
+  files["/src/neoco-preview.css"] = "*{scrollbar-width:none!important;-ms-overflow-style:none!important}\n*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}\nhtml,body{overscroll-behavior:auto}";
   if (project.framework === "react-ts") {
-    const appPath = files["/App.tsx"] ? "/App.tsx"
-      : files["/src/App.tsx"] ? "/src/App.tsx"
-      : files["/App.jsx"] ? "/App.jsx"
-      : files["/src/App.jsx"] ? "/src/App.jsx"
-      : null;
-    if (!appPath && !files["/index.tsx"] && !files["/index.jsx"]) {
-      throw new Error("El proyecto React no incluye App.tsx ni un archivo index.tsx.");
+    const sourceEntry = ["/src/index.tsx", "/src/index.jsx", "/src/index.js", "/index.tsx", "/index.jsx", "/index.js"].find((path) => typeof files[path] === "string");
+    if (sourceEntry && sourceEntry.startsWith("/src/")) {
+      if (!(files[sourceEntry] ?? "").includes("neoco-preview.css")) files[sourceEntry] = 'import "./neoco-preview.css";\\n' + (files[sourceEntry] ?? "");
+    } else if (sourceEntry) {
+      files["/src/index.tsx"] = 'import "./neoco-preview.css";\\nimport "../' + sourceEntry.slice(1) + '";';
+    } else {
+      const appPath = ["/src/App.tsx", "/src/App.jsx", "/src/App.js", "/App.tsx", "/App.jsx", "/App.js"].find((path) => typeof files[path] === "string");
+      if (!appPath) throw new Error("El proyecto React no incluye un archivo de entrada ni App.tsx.");
+      const appImport = appPath.startsWith("/src/") ? "./" + appPath.slice("/src/".length).replace(/\\.(tsx|jsx|js)$/, "") : "../" + appPath.slice(1).replace(/\\.(tsx|jsx|js)$/, "");
+      files["/src/index.tsx"] = 'import "./neoco-preview.css";\\nimport React from "react";\\nimport { createRoot } from "react-dom/client";\\nimport App from "' + appImport + '";\\nconst root = document.getElementById("root");\\nif (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);';
     }
-    if (appPath && !files["/index.tsx"] && !files["/index.jsx"]) {
-      const appImport = appPath === "/App.tsx" || appPath === "/App.jsx" ? "./App" : "./src/App";
-      const cssImport = files["/styles.css"] ? 'import "./styles.css";\\n' : "";
-      files["/index.tsx"] = \`import React from "react";
-import { createRoot } from "react-dom/client";
-import App from "\${appImport}";
-\${cssImport}
-const root = document.getElementById("root");
-if (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);
-\`;
-    }
-  } else if (project.framework === "vue") {
+  }  } else if (project.framework === "vue") {
     const appPath = files["/src/App.vue"] ? "/src/App.vue" : files["/App.vue"] ? "/App.vue" : null;
     if (!appPath) throw new Error("El proyecto Vue no incluye App.vue.");
     if (appPath === "/App.vue") files["/src/App.vue"] = files[appPath];
@@ -93,7 +88,7 @@ if (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);
   }
   const app = React.createElement(SandpackProvider, { template: templates[project.framework], files, theme: "light" },
     React.createElement(SandpackLayout, { style: { height: "100%", width: "100%", minHeight: 0, flexDirection: "column" } },
-      React.createElement(SandpackPreview, { showOpenInCodeSandbox: false, showRefreshButton: true, style: { height: "100%", width: "100%", minHeight: 0, flex: 1, overflow: "auto" } })
+      React.createElement(SandpackPreview, { showOpenInCodeSandbox: false, showRefreshButton: true, style: { height: "100%", width: "100%", minHeight: 0, flex: 1, overflow: "hidden" } })
     )
   );
   createRoot(document.getElementById("root")).render(app);
