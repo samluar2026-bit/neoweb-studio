@@ -70,7 +70,7 @@ function Index() {
   const [suggestions, setSuggestions] = useState(START);
   const [shown, setShown] = useState(0);
   const [preview, setPreview] = useState<{ html?: string; project?: NeocoProject } | null>(null);
-  const [workspaceTip, setWorkspaceTip] = useState(() => WORKSPACE_TIPS[Math.floor(Math.random() * WORKSPACE_TIPS.length)]);
+  const [workspaceTip, setWorkspaceTip] = useState(WORKSPACE_TIPS[0]);
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
   const [credits, setCredits] = useState(10);
   const [creditsReady, setCreditsReady] = useState(false);
@@ -292,12 +292,14 @@ function Index() {
   const total = last?.steps?.length ?? 0;
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    const changeTip = () => {
       setWorkspaceTip((current) => {
         const choices = WORKSPACE_TIPS.filter((tip) => tip !== current);
-        return choices[Math.floor(Math.random() * choices.length)];
+        const randomIndex = Math.floor(Math.random() * choices.length);
+        return choices[randomIndex] ?? WORKSPACE_TIPS[0];
       });
-    }, 8000);
+    };
+    const timer = window.setInterval(changeTip, 6000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
@@ -403,8 +405,8 @@ function Index() {
         </div>
       )}
 
-      <main className="mx-auto flex w-full max-w-none flex-1 flex-col gap-5 px-4 pb-44 sm:flex-row sm:pb-36">
-        <section className="flex min-w-0 flex-1 flex-col">
+      <main className="mx-auto flex min-h-0 w-full max-w-none flex-1 flex-col gap-4 overflow-hidden px-4 pb-44 sm:flex-row sm:gap-5 sm:pb-36">
+        <aside className="hidden min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex sm:w-1/2 sm:flex-none">
         {msgs.length === 0 && (
           <div className="rise-in flex flex-1 flex-col items-center justify-center py-16 text-center">
             <Heart className="heart-pulse mb-6 h-14 w-14 fill-current text-muted-foreground" aria-hidden />
@@ -500,9 +502,9 @@ function Index() {
           )}
           <div ref={end} />
         </div>
-        </section>
+        </aside>
 
-        <aside className="hidden min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden sm:w-1/2 sm:flex-none">
           <div className="mb-4 flex items-center gap-2">
             <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden />
             <h2 className="text-sm font-semibold">Vista previa</h2>
@@ -521,13 +523,13 @@ function Index() {
           </div>
           <div className="mt-4 rounded-xl bg-secondary/70 px-4 py-3">
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tip</p>
-            <p className="text-sm leading-relaxed text-muted-foreground" aria-live="polite">{workspaceTip}</p>
+            <p key={workspaceTip} className="rise-in min-h-10 text-sm leading-relaxed text-muted-foreground" aria-live="polite">{workspaceTip}</p>
           </div>
-        </aside>
+        </section>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-background via-background to-transparent px-4 pb-4 pt-8">
-        <div className="mx-auto max-w-3xl sm:mx-0 sm:w-[calc(50%-1.5rem)] sm:max-w-none">
+      <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-background via-background to-transparent px-4 pb-4 pt-8 sm:left-1/2">
+        <div className="mx-auto w-full max-w-3xl sm:mx-0 sm:max-w-none">
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
             {suggestions.map((s) => (
               <button key={s} onClick={() => send(s)} className="shrink-0 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-sm text-muted-foreground transition hover:text-foreground">{s}</button>
