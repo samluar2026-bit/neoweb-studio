@@ -145,7 +145,7 @@ export const askNeoco = createServerFn({ method: "POST" })
             headers: { Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json" },
             body: JSON.stringify({
               model: "gpt-6-luna",
-              max_completion_tokens: 3100,
+              max_completion_tokens: 9000,
               reasoning_effort: "low",
               messages,
             }),
@@ -153,7 +153,11 @@ export const askNeoco = createServerFn({ method: "POST" })
 
           if (res.ok) {
             j = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
-            if (!j.choices?.[0]?.message?.content?.trim()) {
+            if (j.choices?.[0]?.finish_reason === "length") {
+              console.warn("OpenAI response was truncated; switching to Groq.");
+              j = null;
+              res = null;
+            } else if (!j.choices?.[0]?.message?.content?.trim()) {
               console.warn("OpenAI returned an empty response; switching to Groq.");
               j = null;
               res = null;
@@ -172,8 +176,8 @@ export const askNeoco = createServerFn({ method: "POST" })
 
       if (!j && groqKey) {
         const models = [
-          { model: "openai/gpt-oss-20b", maxCompletionTokens: 2990 },
-          { model: "openai/gpt-oss-120b", maxCompletionTokens: 3100 },
+          { model: "openai/gpt-oss-20b", maxCompletionTokens: 9000 },
+          { model: "openai/gpt-oss-120b", maxCompletionTokens: 9000 },
         ];
 
         for (let i = 0; i < models.length; i++) {
@@ -196,9 +200,14 @@ export const askNeoco = createServerFn({ method: "POST" })
             if (res.ok) {
               j = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
               const wasTruncated = j.choices?.[0]?.finish_reason === "length";
+              if (wasTruncated) {
+                console.warn("Groq response was truncated; trying the next model.");
+                j = null;
+                if (i < models.length - 1) continue;
+                break;
+              }
               if (!j.choices?.[0]?.message?.content?.trim()) j = null;
-              if (j && (!wasTruncated || i === models.length - 1)) break;
-              if (j) continue;
+              if (j) break;
               if (i < models.length - 1) continue;
             } else {
               const canFallback = res.status === 429 || res.status >= 500;
