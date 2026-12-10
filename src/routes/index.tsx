@@ -527,7 +527,6 @@ function Index() {
               <span className="shimmer-text text-xl font-medium">Pensando...</span>
             </div>
           )}
-          <div ref={end} />
         </div>
         </section>
       </main>
