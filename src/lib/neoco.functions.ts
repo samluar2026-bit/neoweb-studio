@@ -166,6 +166,7 @@ export const askNeoco = createServerFn({ method: "POST" })
 
         for (let i = 0; i < models.length; i++) {
           const config = models[i];
+          if (!config) continue;
           try {
             res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
               method: "POST",
@@ -251,7 +252,7 @@ export const askNeoco = createServerFn({ method: "POST" })
       const projectAt = projectMarker?.index ?? -1;
       if (projectAt >= 0 && projectMarker) {
         head = raw.slice(0, projectAt);
-        const projectText = raw.slice(projectAt + projectMarker[0].length).split("<<<HTML>>>")[0]
+        const projectText = raw.slice(projectAt + projectMarker[0].length).split("<<<HTML>>>")[0]!
           .replace(/^\s*```(?:json)?\s*/i, "")
           .replace(/\s*```\s*$/, "")
           .trim();

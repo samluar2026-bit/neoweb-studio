@@ -195,7 +195,7 @@ function Index() {
 
   const m = useMutation({
     mutationFn: (history: Msg[]) => {
-      const latestWebIndex = history.findLastIndex((x) => Boolean(x.html || x.project));
+      const latestWebIndex = history.map((x) => Boolean(x.html || x.project)).lastIndexOf(true);
       return ask({ data: { messages: history.map((x, i) => ({
         role: x.role,
         content: x.content,
