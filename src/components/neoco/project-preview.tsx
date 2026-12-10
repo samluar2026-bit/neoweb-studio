@@ -65,14 +65,14 @@ try {
       const appImport = appPath.startsWith("/src/") ? "./" + appPath.slice("/src/".length).replace(/\.(tsx|jsx|js)$/, "") : "../" + appPath.slice(1).replace(/\.(tsx|jsx|js)$/, "");
       files["/src/index.tsx"] = 'import "./neoco-preview.css";\nimport React from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "' + appImport + '";\nconst root = document.getElementById("root");\nif (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);';
     }
-  }  } else if (project.framework === "vue") {
+  } else if (project.framework === "vue") {
     const appPath = files["/src/App.vue"] ? "/src/App.vue" : files["/App.vue"] ? "/App.vue" : null;
     if (!appPath) throw new Error("El proyecto Vue no incluye App.vue.");
     if (appPath === "/App.vue") files["/src/App.vue"] = files[appPath];
     if (!files["/src/main.js"] && !files["/src/main.ts"]) {
       const cssPath = files["/styles.css"] ? "../styles.css" : files["/src/style.css"] ? "./style.css" : null;
-      files["/src/main.js"] = 'import { createApp } from "vue";\\nimport App from "./App.vue";\\n' +
-        (cssPath ? 'import "' + cssPath + '";\\n' : "") +
+      files["/src/main.js"] = 'import { createApp } from "vue";\nimport App from "./App.vue";\n' +
+        (cssPath ? 'import "' + cssPath + '";\n' : "") +
         'createApp(App).mount("#app");';
     }
   } else if (project.framework === "svelte") {
@@ -81,10 +81,14 @@ try {
     if (appPath === "/App.svelte") files["/src/App.svelte"] = files[appPath];
     if (!files["/src/main.js"] && !files["/src/main.ts"]) {
       const cssPath = files["/styles.css"] ? "../styles.css" : files["/src/style.css"] ? "./style.css" : null;
-      files["/src/main.js"] = 'import App from "./App.svelte";\\n' +
-        (cssPath ? 'import "' + cssPath + '";\\n' : "") +
-        'const app = new App({ target: document.getElementById("app") });\\nexport default app;';
-    }
+      files["/src/main.js"] = 'import App from "./App.svelte";\n' +
+        (cssPath ? 'import "' + cssPath + '";\n' : "") +
+        'const app = new App({ target: document.getElementById("app") });\nexport default app;';
+      const frameworkEntry = files["/src/main.js"] ? "/src/main.js" : "/src/main.ts";
+    if (files[frameworkEntry] && !files[frameworkEntry].includes("neoco-preview.css")) files[frameworkEntry] = 'import "./neoco-preview.css";\n' + files[frameworkEntry];
+  }
+    const frameworkEntry = files["/src/main.js"] ? "/src/main.js" : "/src/main.ts";
+    if (files[frameworkEntry] && !files[frameworkEntry].includes("neoco-preview.css")) files[frameworkEntry] = 'import "./neoco-preview.css";\n' + files[frameworkEntry];
   }
   const app = React.createElement(SandpackProvider, { template: templates[project.framework], files, theme: "light" },
     React.createElement(SandpackLayout, { style: { height: "100%", width: "100%", minHeight: 0, flexDirection: "column" } },
