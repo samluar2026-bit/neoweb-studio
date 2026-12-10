@@ -202,3 +202,19 @@
 
 @utility heart-fade { animation: heartfade 3s ease-in-out forwards; }
 @keyframes heartfade { 0% { color: var(--heart); transform: scale(1.1); filter: drop-shadow(0 0 10px color-mix(in oklab, var(--heart) 50%, transparent)); } 100% { color: var(--muted-foreground); transform: scale(1); filter: none; } }
+
+
+/* Corazón inicial del panel de vista previa: rojo y luego gris tras 2 segundos. */
+.workspace-heart {
+  color: var(--heart);
+  filter: drop-shadow(0 0 12px color-mix(in oklab, var(--heart) 42%, transparent));
+  animation: workspace-heart-fade 2s ease-out forwards;
+}
+@keyframes workspace-heart-fade {
+  0% { color: var(--heart); transform: scale(1.08); }
+  72% { color: var(--heart); transform: scale(1); }
+  100% { color: var(--muted-foreground); filter: none; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-heart { animation: none; color: var(--muted-foreground); filter: none; }
+}
