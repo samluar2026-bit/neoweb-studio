@@ -165,7 +165,11 @@ function Index() {
       const now = new Date();
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       const refillDate = window.localStorage.getItem("neoco-credits-last-refill-date");
-      if ((now.getHours() > 8 || (now.getHours() === 8 && now.getMinutes() >= 15)) && refillDate !== today) {
+      const refillTimeReached = now.getHours() > 8 || (now.getHours() === 8 && now.getMinutes() >= 15);
+      if (initialized !== "true" && refillTimeReached && refillDate !== today) {
+        // On upgrade day, preserve the user's existing balance and start daily refills tomorrow.
+        window.localStorage.setItem("neoco-credits-last-refill-date", today);
+      } else if (refillTimeReached && refillDate !== today) {
         balance = 10;
         window.localStorage.setItem("neoco-credits-last-refill-date", today);
       }
