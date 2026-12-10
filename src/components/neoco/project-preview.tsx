@@ -18,86 +18,179 @@ export function ProjectPreview({ project }: { project: NeocoProject }) {
 <style>
 html,body,#root{margin:0;width:100%;height:100%;min-height:100%;font-family:system-ui,sans-serif}
 body{background:#fff;color:#111;overflow:hidden}
-#root{position:relative;z-index:0;overflow:hidden}
+#root{position:relative;z-index:0;overflow:auto}
 *{scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{display:none;width:0;height:0}
-
 </style>
-<script type="importmap">
-{"imports":{"react":"https://esm.sh/react@19.2.0","react/":"https://esm.sh/react@19.2.0/","react-dom":"https://esm.sh/react-dom@19.2.0?external=react","react-dom/":"https://esm.sh/react-dom@19.2.0/","scheduler":"https://esm.sh/scheduler@0.27.0","@codesandbox/sandpack-react":"https://esm.sh/@codesandbox/sandpack-react@2.20.0?external=react,react-dom"}}
-</script>
+<script id="project-data" type="application/json">${payload}</script>
 </head>
 <body>
 <div id="root"><div id="status" style="padding:16px;color:#666;font-size:14px">Preparando vista previa del proyecto...</div></div>
-<script id="project-data" type="application/json">${payload}</script>
-<script type="module">
-const loadModule = (promise, name) => Promise.race([
-  promise,
-  new Promise((_, reject) => window.setTimeout(() => reject(new Error("Tiempo de espera agotado al cargar " + name + ". Revisa tu conexión e inténtalo otra vez.")), 20000))
-]);
-try {
-  const project = JSON.parse(document.getElementById("project-data").textContent || "{}");
-  const React = await loadModule(import("react"), "React");
-  const { createRoot } = await loadModule(import("react-dom/client"), "React DOM");
-  const { SandpackProvider, SandpackLayout, SandpackPreview } = await loadModule(import("@codesandbox/sandpack-react"), "el compilador Sandpack");
-  const templates = { "react-ts": "react-ts", "vue": "vue", "svelte": "svelte" };
-  const files = Object.fromEntries(Object.entries(project.files || {}).map(([path, code]) => [path.startsWith("/") ? path : "/" + path, code]));
-  // Sandpack starts React projects from /src/index.tsx. Normalize root-level
-  // entry files so generated code is rendered instead of the template demo.
-  files["/src/neoco-preview.css"] = "*{scrollbar-width:none!important;-ms-overflow-style:none!important}\n*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}\nhtml,body{overscroll-behavior:auto}";
-  if (project.framework === "react-ts") {
-    const sourceEntry = ["/src/index.tsx", "/src/index.jsx", "/src/index.js", "/index.tsx", "/index.jsx", "/index.js"].find((path) => typeof files[path] === "string");
-    if (sourceEntry && sourceEntry.startsWith("/src/")) {
-      if (!(files[sourceEntry] ?? "").includes("neoco-preview.css")) files[sourceEntry] = 'import "./neoco-preview.css";\n' + (files[sourceEntry] ?? "");
-    } else if (sourceEntry) {
-      files["/src/index.tsx"] = 'import "./neoco-preview.css";\nimport "../' + sourceEntry.slice(1) + '";';
-    } else {
-      const appPath = ["/src/App.tsx", "/src/App.jsx", "/src/App.js", "/App.tsx", "/App.jsx", "/App.js"].find((path) => typeof files[path] === "string");
-      if (!appPath) throw new Error("El proyecto React no incluye un archivo de entrada ni App.tsx.");
-      const appImport = appPath.startsWith("/src/") ? "./" + appPath.slice("/src/".length).replace(/\.(tsx|jsx|js)$/, "") : "../" + appPath.slice(1).replace(/\.(tsx|jsx|js)$/, "");
-      files["/src/index.tsx"] = 'import "./neoco-preview.css";\nimport React from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "' + appImport + '";\nconst root = document.getElementById("root");\nif (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);';
-    }
-  } else if (project.framework === "vue") {
-    const appPath = files["/src/App.vue"] ? "/src/App.vue" : files["/App.vue"] ? "/App.vue" : null;
-    if (!appPath) throw new Error("El proyecto Vue no incluye App.vue.");
-    if (appPath === "/App.vue") files["/src/App.vue"] = files[appPath];
-    if (!files["/src/main.js"] && !files["/src/main.ts"]) {
-      const cssPath = files["/styles.css"] ? "../styles.css" : files["/src/style.css"] ? "./style.css" : null;
-      files["/src/main.js"] = 'import { createApp } from "vue";\nimport App from "./App.vue";\n' +
-        (cssPath ? 'import "' + cssPath + '";\n' : "") +
-        'createApp(App).mount("#app");';
-    }
-  } else if (project.framework === "svelte") {
-    const appPath = files["/src/App.svelte"] ? "/src/App.svelte" : files["/App.svelte"] ? "/App.svelte" : null;
-    if (!appPath) throw new Error("El proyecto Svelte no incluye App.svelte.");
-    if (appPath === "/App.svelte") files["/src/App.svelte"] = files[appPath];
-    if (!files["/src/main.js"] && !files["/src/main.ts"]) {
-      const cssPath = files["/styles.css"] ? "../styles.css" : files["/src/style.css"] ? "./style.css" : null;
-      files["/src/main.js"] = 'import App from "./App.svelte";\n' +
-        (cssPath ? 'import "' + cssPath + '";\n' : "") +
-        'const app = new App({ target: document.getElementById("app") });\nexport default app;';
-    }
-  }
-  if (project.framework !== "react-ts") {
-    const frameworkEntry = files["/src/main.js"] ? "/src/main.js" : "/src/main.ts";
-    if (files[frameworkEntry] && !files[frameworkEntry].includes("neoco-preview.css")) files[frameworkEntry] = 'import "./neoco-preview.css";\n' + files[frameworkEntry];
-  }
-  const app = React.createElement(SandpackProvider, { template: templates[project.framework], files, theme: "light" },
-    React.createElement(SandpackLayout, { style: { height: "100%", width: "100%", minHeight: 0, flexDirection: "column" } },
-      React.createElement(SandpackPreview, { showOpenInCodeSandbox: false, showRefreshButton: true, style: { height: "100%", width: "100%", minHeight: 0, flex: 1, overflow: "hidden" } })
-    )
-  );
-  createRoot(document.getElementById("root")).render(app);
-
-} catch (error) {
+<script>
+(() => {
   const root = document.getElementById("root");
-  if (root) {
-    const message = document.createElement("div");
-    message.style.cssText = "padding:20px;font:14px system-ui,sans-serif;color:#475569;line-height:1.5";
-    message.textContent = "No se pudo iniciar la vista previa: " + String(error);
-    root.replaceChildren(message);
-  }
-}
+  const showError = (error) => {
+    const box = document.createElement("pre");
+    box.style.cssText = "box-sizing:border-box;margin:0;padding:20px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,monospace;color:#b42318;background:#fff";
+    box.textContent = "No se pudo iniciar la vista previa: " + (error && error.stack ? error.stack : String(error));
+    root.replaceChildren(box);
+  };
+  window.addEventListener("error", (event) => {
+    if (event.error) showError(event.error);
+  });
+  window.addEventListener("unhandledrejection", (event) => showError(event.reason));
+  const loadScript = (url) => new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("No se pudo cargar el compilador desde " + url));
+    document.head.appendChild(script);
+  });
+  const normalize = (path) => {
+    const parts = [];
+    for (const part of path.split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") parts.pop();
+      else parts.push(part);
+    }
+    return "/" + parts.join("/");
+  };
+  const readProject = () => JSON.parse(document.getElementById("project-data").textContent || "{}");
+  const runReactProject = async (project) => {
+    await loadScript("https://unpkg.com/@babel/standalone@7.28.5/babel.min.js");
+    if (!window.Babel) throw new Error("Babel no se inicializó correctamente.");
+    const [ReactModule, ReactDOMModule] = await Promise.all([
+      import("https://esm.sh/react@19.2.0"),
+      import("https://esm.sh/react-dom@19.2.0/client?external=react")
+    ]);
+    const React = ReactModule.default || ReactModule;
+    const ReactDOM = ReactDOMModule;
+    const sourceFiles = Object.fromEntries(Object.entries(project.files || {}).map(([path, code]) => [normalize(path), code]));
+    const modules = new Map();
+    const externalModules = new Map();
+    const assetModules = new Map();
+    const resolveLocal = (from, specifier) => {
+      let base;
+      if (specifier.startsWith("@/")) base = normalize("/src/" + specifier.slice(2));
+      else if (specifier.startsWith("/")) base = normalize(specifier);
+      else base = normalize(from.slice(0, from.lastIndexOf("/") + 1) + specifier);
+      const candidates = [base, base + ".tsx", base + ".ts", base + ".jsx", base + ".js", base + ".json", base + "/index.tsx", base + "/index.ts", base + "/index.jsx", base + "/index.js"];
+      return candidates.find((candidate) => Object.prototype.hasOwnProperty.call(sourceFiles, candidate)) || null;
+    };
+    const isExternal = (specifier) => !specifier.startsWith(".") && !specifier.startsWith("/") && !specifier.startsWith("@/");
+    const importPattern = /(?:from\\s*|import\\s*)["']([^"']+)["']|require\\(["']([^"']+)["']\\)/g;
+    const loadExternal = async (specifier) => {
+      if (externalModules.has(specifier)) return externalModules.get(specifier);
+      let promise;
+      if (specifier === "react") promise = Promise.resolve(ReactModule);
+      else if (specifier === "react-dom/client") promise = Promise.resolve(ReactDOMModule);
+      else if (specifier === "react-dom") promise = import("https://esm.sh/react-dom@19.2.0?external=react");
+      else promise = import("https://esm.sh/" + specifier + "?external=react,react-dom");
+      const namespace = await promise;
+      const compatible = Object.assign({ __esModule: true }, namespace);
+      externalModules.set(specifier, compatible);
+      return compatible;
+    };
+    const preload = async (path, visited = new Set()) => {
+      if (visited.has(path)) return;
+      visited.add(path);
+      const source = sourceFiles[path];
+      if (typeof source !== "string") throw new Error("No se encontró el archivo " + path);
+      for (const match of source.matchAll(importPattern)) {
+        const specifier = match[1] || match[2];
+        if (!specifier || specifier.endsWith(".css")) continue;
+        if (isExternal(specifier)) await loadExternal(specifier);
+        else {
+          const localPath = resolveLocal(path, specifier);
+          if (localPath) await preload(localPath, visited);
+        }
+      }
+    };
+    const findEntry = () => {
+      const entries = ["/src/index.tsx", "/src/index.ts", "/src/index.jsx", "/src/index.js", "/src/main.tsx", "/src/main.ts", "/src/main.jsx", "/src/main.js", "/index.tsx", "/index.jsx", "/index.js", "/main.tsx", "/main.jsx", "/main.js"];
+      return entries.find((path) => typeof sourceFiles[path] === "string") || null;
+    };
+    let entry = findEntry();
+    if (!entry) {
+      const appPath = ["/src/App.tsx", "/src/App.jsx", "/src/App.js", "/App.tsx", "/App.jsx", "/App.js"].find((path) => typeof sourceFiles[path] === "string");
+      if (!appPath) throw new Error("El proyecto React no incluye un archivo de entrada ni App.tsx.");
+      entry = "/__neoco_entry__.tsx";
+      sourceFiles[entry] = 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "' + appPath + '"; createRoot(document.getElementById("root")).render(React.createElement(App));';
+    }
+    await preload(entry);
+    const execute = (path, stack = new Set()) => {
+      if (modules.has(path)) return modules.get(path).exports;
+      if (stack.has(path)) return {};
+      const source = sourceFiles[path];
+      if (typeof source !== "string") throw new Error("No se encontró el módulo " + path);
+      if (/\\.(png|jpe?g|gif|webp|avif|woff2?|ttf|mp4|webm)$/i.test(path)) {
+        if (!assetModules.has(path)) {
+          const mime = path.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
+          const url = URL.createObjectURL(new Blob([source], { type: mime }));
+          assetModules.set(path, { __esModule: true, default: url });
+        }
+        return assetModules.get(path);
+      }
+      if (path.endsWith(".json")) {
+        const parsed = JSON.parse(source);
+        modules.set(path, { exports: parsed });
+        return parsed;
+      }
+      const transformed = window.Babel.transform(source, {
+        filename: path,
+        presets: [
+          ["env", { modules: "commonjs", targets: { esmodules: true } }],
+          ["react", { runtime: "classic" }],
+          ["typescript", { allExtensions: true, isTSX: /\\.tsx$/.test(path) }]
+        ],
+        sourceType: "module"
+      }).code;
+      const module = { exports: {} };
+      modules.set(path, module);
+      const localRequire = (specifier) => {
+        if (specifier.endsWith(".css")) return {};
+        if (isExternal(specifier)) {
+          const external = externalModules.get(specifier);
+          if (!external) throw new Error("Dependencia externa no preparada: " + specifier);
+          return external;
+        }
+        const localPath = resolveLocal(path, specifier);
+        if (!localPath) throw new Error("No se encontró el archivo importado " + specifier + " desde " + path);
+        return execute(localPath, new Set([...stack, path]));
+      };
+      new Function("require", "module", "exports", "React", transformed)(localRequire, module, module.exports, React);
+      return module.exports;
+    };
+    const exports = execute(entry);
+    if (entry.endsWith("__neoco_entry__.tsx")) return;
+    if (!modules.size && exports && exports.default) {
+      ReactDOM.createRoot(root).render(React.createElement(exports.default));
+    }
+  };
+  const runOtherFramework = async (project) => {
+    const ReactModule = await import("https://esm.sh/react@19.2.0");
+    const ReactDOMModule = await import("https://esm.sh/react-dom@19.2.0/client?external=react");
+    const Sandpack = await import("https://esm.sh/@codesandbox/sandpack-react@2.20.0?external=react,react-dom");
+    const files = Object.fromEntries(Object.entries(project.files || {}).map(([path, code]) => [path.startsWith("/") ? path : "/" + path, code]));
+    files["/src/neoco-preview.css"] = "*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}html,body{overscroll-behavior:auto}";
+    const templates = { vue: "vue", svelte: "svelte" };
+    const app = ReactModule.createElement(Sandpack.SandpackProvider, { template: templates[project.framework], files, theme: "light" },
+      ReactModule.createElement(Sandpack.SandpackLayout, { style: { height: "100%", width: "100%", minHeight: 0, flexDirection: "column" } },
+        ReactModule.createElement(Sandpack.SandpackPreview, { showOpenInCodeSandbox: false, showRefreshButton: true, style: { height: "100%", width: "100%", minHeight: 0, flex: 1, overflow: "hidden" } })
+      )
+    );
+    ReactDOMModule.createRoot(root).render(app);
+  };
+  (async () => {
+    try {
+      const project = readProject();
+      if (project.framework === "react-ts" || project.framework === "python") await runReactProject(project);
+      else await runOtherFramework(project);
+    } catch (error) {
+      showError(error);
+    }
+  })();
+})();
 </script>
 </body>
 </html>`;
