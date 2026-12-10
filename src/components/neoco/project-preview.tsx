@@ -84,9 +84,9 @@ try {
       files["/src/main.js"] = 'import App from "./App.svelte";\n' +
         (cssPath ? 'import "' + cssPath + '";\n' : "") +
         'const app = new App({ target: document.getElementById("app") });\nexport default app;';
-      const frameworkEntry = files["/src/main.js"] ? "/src/main.js" : "/src/main.ts";
-    if (files[frameworkEntry] && !files[frameworkEntry].includes("neoco-preview.css")) files[frameworkEntry] = 'import "./neoco-preview.css";\n' + files[frameworkEntry];
+    }
   }
+  if (project.framework !== "react-ts") {
     const frameworkEntry = files["/src/main.js"] ? "/src/main.js" : "/src/main.ts";
     if (files[frameworkEntry] && !files[frameworkEntry].includes("neoco-preview.css")) files[frameworkEntry] = 'import "./neoco-preview.css";\n' + files[frameworkEntry];
   }
