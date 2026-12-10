@@ -69,6 +69,7 @@ body{background:#fff;color:#111;overflow:hidden}
     const modules = new Map();
     const externalModules = new Map();
     const assetModules = new Map();
+    const loadedCss = new Set();
     const resolveLocal = (from, specifier) => {
       let base;
       if (specifier.startsWith("@/")) base = normalize("/src/" + specifier.slice(2));
@@ -98,7 +99,18 @@ body{background:#fff;color:#111;overflow:hidden}
       if (typeof source !== "string") throw new Error("No se encontró el archivo " + path);
       for (const match of source.matchAll(importPattern)) {
         const specifier = match[1] || match[2];
-        if (!specifier || specifier.endsWith(".css")) continue;
+        if (!specifier) continue;
+        if (specifier.endsWith(".css")) {
+          const cssPath = resolveLocal(path, specifier);
+          if (cssPath && !loadedCss.has(cssPath)) {
+            loadedCss.add(cssPath);
+            const style = document.createElement("style");
+            style.dataset.neocoFile = cssPath;
+            style.textContent = sourceFiles[cssPath];
+            document.head.appendChild(style);
+          }
+          continue;
+        }
         if (isExternal(specifier)) await loadExternal(specifier);
         else {
           const localPath = resolveLocal(path, specifier);
