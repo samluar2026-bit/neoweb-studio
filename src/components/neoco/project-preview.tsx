@@ -17,17 +17,30 @@ export function ProjectPreview({ project }: { project: NeocoProject }) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
 html,body,#root{margin:0;width:100%;height:100%;min-height:100%;font-family:system-ui,sans-serif}
-body{background:#fff;color:#111}
-#status{padding:16px;color:#666;font-size:14px}
+body{background:#fff;color:#111;overflow:hidden}
+#root{position:relative;z-index:0}
+#loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#fff;opacity:1;visibility:visible;transition:opacity .75s cubic-bezier(.22,.8,.25,1),visibility .75s}
+#loading.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loader-card{width:min(280px,80%);display:flex;flex-direction:column;align-items:center;gap:14px;color:#64748b;animation:loader-enter .65s cubic-bezier(.2,.8,.2,1) both}
+.loader-mark{width:38px;height:38px;border:3px solid #e2e8f0;border-top-color:#64748b;border-radius:50%;animation:loader-spin .9s linear infinite}
+.loader-label{font-size:14px;letter-spacing:.01em}
+.loader-track{width:100%;height:4px;overflow:hidden;border-radius:999px;background:#e2e8f0}
+.loader-progress{display:block;width:100%;height:100%;background:#64748b;transform:scaleX(0);transform-origin:left;animation:loader-fill 5s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes loader-spin{to{transform:rotate(360deg)}}
+@keyframes loader-fill{to{transform:scaleX(1)}}
+@keyframes loader-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.loader-mark{animation:none} .loader-progress{animation-duration:5s} #loading{transition:none}}
 </style>
 <script type="importmap">
 {"imports":{"react":"https://esm.sh/react@19.2.0","react/":"https://esm.sh/react@19.2.0/","react-dom":"https://esm.sh/react-dom@19.2.0?external=react","react-dom/":"https://esm.sh/*react-dom@19.2.0/","scheduler":"https://esm.sh/scheduler@0.27.0","@codesandbox/sandpack-react":"https://esm.sh/@codesandbox/sandpack-react@2.20.0?external=react,react-dom"}}
 </script>
 </head>
 <body>
-<div id="root"><div id="status">Preparando vista previa del proyecto...</div></div>
+<div id="root"><div id="status" style="padding:16px;color:#666;font-size:14px">Preparando vista previa del proyecto...</div></div>
+<div id="loading" role="status" aria-live="polite"><div class="loader-card"><div class="loader-mark" aria-hidden="true"></div><span class="loader-label">Cargando tu vista previa...</span><div class="loader-track"><span class="loader-progress"></span></div></div></div>
 <script id="project-data" type="application/json">${payload}</script>
 <script type="module">
+const hideLoader = () => document.getElementById("loading")?.classList.add("is-hidden");
 try {
   const project = JSON.parse(document.getElementById("project-data").textContent || "{}");
   const React = await import("react");
@@ -41,9 +54,38 @@ try {
     )
   );
   createRoot(document.getElementById("root")).render(app);
+
+  // Mantiene la pantalla de carga al menos cinco segundos y espera a que Sandpack
+  // inserte y cargue el iframe real antes de revelar el proyecto.
+  const minimumLoad = new Promise(resolve => window.setTimeout(resolve, 5000));
+  const previewReady = new Promise(resolve => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      observer.disconnect();
+      resolve();
+    };
+    const watchFrame = () => {
+      const frame = document.querySelector("#root iframe");
+      if (!frame || frame.dataset.neocoLoadObserved) return;
+      frame.dataset.neocoLoadObserved = "true";
+      frame.addEventListener("load", finish, { once: true });
+      try {
+        if (frame.contentDocument?.readyState === "complete") finish();
+      } catch { /* Sandpack may use a cross-origin preview frame. */ }
+    };
+    const observer = new MutationObserver(watchFrame);
+    observer.observe(document.getElementById("root"), { childList: true, subtree: true });
+    watchFrame();
+    window.setTimeout(finish, 15000);
+  });
+  await Promise.all([minimumLoad, previewReady]);
+  hideLoader();
 } catch (error) {
   const status = document.getElementById("status");
-  status.textContent = "No se pudo iniciar el compilador de vista previa: " + String(error);
+  if (status) status.textContent = "No se pudo iniciar el compilador de vista previa: " + String(error);
+  hideLoader();
 }
 </script>
 </body>
