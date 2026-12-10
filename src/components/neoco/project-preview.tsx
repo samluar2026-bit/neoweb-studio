@@ -135,7 +135,7 @@ body{background:#fff;color:#111;overflow:hidden}
       if (stack.has(path)) return {};
       const source = sourceFiles[path];
       if (typeof source !== "string") throw new Error("No se encontró el módulo " + path);
-      if (/\\.(png|jpe?g|gif|webp|avif|woff2?|ttf|mp4|webm)$/i.test(path)) {
+      if (/\\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|mp4|webm)$/i.test(path)) {
         if (!assetModules.has(path)) {
           const mime = path.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
           const url = URL.createObjectURL(new Blob([source], { type: mime }));
@@ -175,7 +175,7 @@ body{background:#fff;color:#111;overflow:hidden}
     };
     const exports = execute(entry);
     if (entry.endsWith("__neoco_entry__.tsx")) return;
-    if (!modules.size && exports && exports.default) {
+    if (root.querySelector("#status") && exports && exports.default) {
       ReactDOM.createRoot(root).render(React.createElement(exports.default));
     }
   };
