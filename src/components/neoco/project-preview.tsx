@@ -74,7 +74,7 @@ body{background:#fff;color:#111;overflow:hidden}
       if (specifier.startsWith("@/")) base = normalize("/src/" + specifier.slice(2));
       else if (specifier.startsWith("/")) base = normalize(specifier);
       else base = normalize(from.slice(0, from.lastIndexOf("/") + 1) + specifier);
-      const candidates = [base, base + ".tsx", base + ".ts", base + ".jsx", base + ".js", base + ".json", base + ".svg", base + ".png", base + ".jpg", base + ".webp", base + "/index.tsx", base + "/index.ts", base + "/index.jsx", base + "/index.js"];
+      const candidates = [base, base + ".tsx", base + ".ts", base + ".jsx", base + ".js", base + ".json", base + ".css", base + ".svg", base + ".png", base + ".jpg", base + ".webp", base + "/index.tsx", base + "/index.ts", base + "/index.jsx", base + "/index.js", base + "/index.css"];
       return candidates.find((candidate) => Object.prototype.hasOwnProperty.call(sourceFiles, candidate)) || null;
     };
     const isExternal = (specifier) => !specifier.startsWith(".") && !specifier.startsWith("/") && !specifier.startsWith("@/");
