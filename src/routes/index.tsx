@@ -227,7 +227,7 @@ function Index() {
       document.removeEventListener("visibilitychange", onFocus);
     };
   }, [creditsReady]);
-  const end = useRef<HTMLDivElement>(null);
+  const chatScroll = useRef<HTMLDivElement>(null);
 
   const callVercelPublish = async (payload: { deviceId: string; accessKey: string; name: string; framework: "html" | "react-ts" | "vue" | "svelte" | "python"; files: Record<string, string> }) => {
     const response = await fetch("https://dccnzocxqlsaspceprjo.supabase.co/functions/v1/vercel-publish", {
@@ -307,7 +307,7 @@ function Index() {
     const t = setTimeout(() => setShown((s) => s + 1), 900);
     return () => clearTimeout(t);
   }, [last, shown, total]);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, shown, m.isPending]);
+  useEffect(() => {\n    const container = chatScroll.current;\n    if (container) container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });\n  }, [msgs, shown, m.isPending]);
 
   const send = (text: string) => {
     const t = text.trim();
@@ -438,7 +438,7 @@ function Index() {
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pt-4">
+        <div ref={chatScroll} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pt-4">
           {msgs.map((x, i) => {
             const isLast = i === msgs.length - 1;
             const visible = isLast ? shown : (x.steps?.length ?? 0);
