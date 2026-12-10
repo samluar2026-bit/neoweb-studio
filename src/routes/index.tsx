@@ -307,7 +307,11 @@ function Index() {
     const t = setTimeout(() => setShown((s) => s + 1), 900);
     return () => clearTimeout(t);
   }, [last, shown, total]);
-  useEffect(() => {\n    const container = chatScroll.current;\n    if (container) container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });\n  }, [msgs, shown, m.isPending]);
+  useEffect(() => {
+    const container = chatScroll.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+  }, [msgs, shown, m.isPending]);
 
   const send = (text: string) => {
     const t = text.trim();
