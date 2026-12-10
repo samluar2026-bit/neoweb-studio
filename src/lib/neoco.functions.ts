@@ -300,6 +300,27 @@ export const askNeoco = createServerFn({ method: "POST" })
         } catch (error) { console.warn("Invalid framework project payload.", error); }
       }
       if (project) html = "";
+
+      // A veces GPT-OSS devuelve código React/TSX dentro de reply en vez de
+      // entregar el objeto PROJECT_FILES. No mostrar ese código como texto del chat.
+      const looksLikeUnparsedProjectCode = !project && !html && (
+        /PROJECT_FILES/i.test(raw) ||
+        /export\\s+default\\s+\\w+|React\\.FormEvent|useState\\s*\\(|return\\s*\\(\\s*<|<\\/(?:div|section|main|form)>/i.test(raw) ||
+        /"\\/[^"]+\\.(?:tsx|jsx|ts|css)"\\s*:/i.test(raw)
+      );
+      if (looksLikeUnparsedProjectCode) {
+        console.warn("NEOCO received project source code without a valid PROJECT_FILES artifact; suppressing raw code from chat.");
+        return {
+          reply: "El modelo devolvió código React, pero el formato del proyecto llegó incompleto o inválido. No lo mostraré como texto ni como una web falsa. Vuelve a intentar la generación.",
+          steps: [],
+          html: "",
+          project: undefined,
+          suggestions: [],
+          publishRequested: false,
+          error: true,
+        };
+      }
+
       const cleanHead = head.replace(/```(?:json)?/gi, "");
       const p = extractJsonObject(cleanHead) ?? extractLooseResponseFields(cleanHead);
       const rawSteps = Array.isArray(p["steps"]) ? p["steps"] : [];
