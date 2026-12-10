@@ -327,7 +327,7 @@ function Index() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <style>{`
         @keyframes vercel-dance {
           0%, 100% { transform: rotate(0deg) translateY(0); }
@@ -442,7 +442,7 @@ function Index() {
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pt-4">
+        <div className="flex min-h-0 flex-1 touch-pan-y flex-col gap-6 overflow-y-auto overscroll-y-contain pt-4">
           {msgs.map((x, i) => {
             const isLast = i === msgs.length - 1;
             const visible = isLast ? shown : (x.steps?.length ?? 0);
