@@ -62,13 +62,13 @@ try {
     if (appPath && !files["/index.tsx"] && !files["/index.jsx"]) {
       const appImport = appPath === "/App.tsx" || appPath === "/App.jsx" ? "./App" : "./src/App";
       const cssImport = files["/styles.css"] ? 'import "./styles.css";\\n' : "";
-      files["/index.tsx"] = `import React from "react";
+      files["/index.tsx"] = \`import React from "react";
 import { createRoot } from "react-dom/client";
-import App from "${appImport}";
+import App from "\${appImport}";
 ${cssImport}
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);
-`;
+\`;
     }
   }
   const app = React.createElement(SandpackProvider, { template: templates[project.framework], files, theme: "auto" },
