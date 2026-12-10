@@ -48,6 +48,29 @@ try {
   const { SandpackProvider, SandpackLayout, SandpackPreview } = await import("@codesandbox/sandpack-react");
   const templates = { "react-ts": "react-ts", "vue": "vue", "svelte": "svelte" };
   const files = Object.fromEntries(Object.entries(project.files || {}).map(([path, code]) => [path.startsWith("/") ? path : "/" + path, code]));
+  // Sandpack's React template needs a concrete entry file. Generated projects
+  // usually provide App.tsx and supporting .tsx/.ts modules, not index.tsx.
+  if (project.framework === "react-ts") {
+    const appPath = files["/App.tsx"] ? "/App.tsx"
+      : files["/src/App.tsx"] ? "/src/App.tsx"
+      : files["/App.jsx"] ? "/App.jsx"
+      : files["/src/App.jsx"] ? "/src/App.jsx"
+      : null;
+    if (!appPath && !files["/index.tsx"] && !files["/index.jsx"]) {
+      throw new Error("El proyecto React no incluye App.tsx ni un archivo index.tsx.");
+    }
+    if (appPath && !files["/index.tsx"] && !files["/index.jsx"]) {
+      const appImport = appPath === "/App.tsx" || appPath === "/App.jsx" ? "./App" : "./src/App";
+      const cssImport = files["/styles.css"] ? 'import "./styles.css";\\n' : "";
+      files["/index.tsx"] = `import React from "react";
+import { createRoot } from "react-dom/client";
+import App from "${appImport}";
+${cssImport}
+const root = document.getElementById("root");
+if (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);
+`;
+    }
+  }
   const app = React.createElement(SandpackProvider, { template: templates[project.framework], files, theme: "auto" },
     React.createElement(SandpackLayout, null,
       React.createElement(SandpackPreview, { showOpenInCodeSandbox: false, showRefreshButton: true })
