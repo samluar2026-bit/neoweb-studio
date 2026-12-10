@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUp, Check, Heart, Monitor, ThumbsDown, ThumbsUp, Triangle, X } from "lucide-react";
 import { askNeoco } from "@/lib/neoco.functions";
 import { NeocoLogo, StepIcon } from "@/components/neoco/icons";
@@ -227,7 +227,6 @@ function Index() {
       document.removeEventListener("visibilitychange", onFocus);
     };
   }, [creditsReady]);
-  const chatScroll = useRef<HTMLDivElement>(null);
 
   const callVercelPublish = async (payload: { deviceId: string; accessKey: string; name: string; framework: "html" | "react-ts" | "vue" | "svelte" | "python"; files: Record<string, string> }) => {
     const response = await fetch("https://dccnzocxqlsaspceprjo.supabase.co/functions/v1/vercel-publish", {
@@ -307,11 +306,6 @@ function Index() {
     const t = setTimeout(() => setShown((s) => s + 1), 900);
     return () => clearTimeout(t);
   }, [last, shown, total]);
-  useEffect(() => {
-    const container = chatScroll.current;
-    if (!container) return;
-    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-  }, [msgs, shown, m.isPending]);
 
   const send = (text: string) => {
     const t = text.trim();
@@ -442,7 +436,7 @@ function Index() {
           </div>
         )}
 
-        <div ref={chatScroll} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pt-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pt-4">
           {msgs.map((x, i) => {
             const isLast = i === msgs.length - 1;
             const visible = isLast ? shown : (x.steps?.length ?? 0);
