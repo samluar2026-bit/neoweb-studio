@@ -1,6 +1,7 @@
 import neocoReadme from "../../README.md?raw";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { pythonProjectToReact } from "./neoco-python";
 
 const Msg = z.object({
   role: z.enum(["user", "assistant"]),
@@ -35,13 +36,12 @@ Empieza tu respuesta con un objeto JSON válido con esta forma:
 {"reply":"respuesta natural para el chat","publishRequested":false,"steps":[{"name":"nombre de la función","detail":"qué hiciste","icon":"heart|code|file|database|palette|gamepad|layout|script","svg":{"viewBox":"0 0 24 24","path":"d del icono que tú eliges"}}],"suggestions":["3 sugerencias cortas"]}
 Si creas o modificas una web HTML, después del JSON escribe una línea exacta <<<HTML>>> y debajo el documento HTML completo. Para React/TSX/TypeScript, Vue o Svelte devuelve un proyecto completo de varios archivos después del marcador PROJECT_FILES, como JSON con framework y files. Formato exacto: una línea PROJECT_FILES y debajo {"framework":"react-ts","files":{"/App.tsx":"..."}}. Nunca pegues el código como texto en reply ni en bloques de código fuera de ese JSON.
 Si solo conversas o respondes feedback, steps debe ser [] y no escribas <<<HTML>>>.
-Si el usuario pide React, TSX o TypeScript, usa react-ts; si pide Vue, usa vue; si pide Svelte, usa svelte; si pide Python o .py, usa python con /main.py como entrada (se ejecuta con Pyodide en la vista previa: usa print() para texto o el módulo js para crear HTML con js.document; solo librería estándar). Cada función anunciada en steps debe estar implementada realmente en el código y tener una acción funcional. No anuncies funciones ficticias. Para peticiones HTML normales conserva el formato HTML actual. Elige 5 a 8 steps según el trabajo real.
+Si el usuario pide React, TSX o TypeScript, usa react-ts; si pide Vue, usa vue; si pide Svelte, usa svelte. Nunca uses framework python ni entregues Python suelto: los archivos .py solo van DENTRO de un proyecto react-ts (por ejemplo /logic.py o /main.py) cuando la web necesite cálculos o lógica en Python, o cuando el usuario lo pida. Desde React se ejecutan así: import { runPython } from "./neoco-python"; const { output, result } = await runPython("/logic.py", { dato: 1 }); el script lee los datos en la variable neoco_input (dict), puede usar print() (llega en output) y su última expresión es result. Solo librería estándar. No escribas tú /neoco-python.ts: lo añade el sistema. Tú decides si la web necesita Python; si lo usas, un step lo nombra (por ejemplo "Script calculos.py") dentro de los mismos 5 a 8 steps, con detail y svg elegidos por ti. Cada función anunciada en steps debe estar implementada realmente en el código y tener una acción funcional. No anuncies funciones ficticias. Para peticiones HTML normales conserva el formato HTML actual. Elige 5 a 8 steps según el trabajo real.
 PASOS AL CREAR O MODIFICAR UNA WEB:
 - El primer step SIEMPRE es "Leer README.md": en detail resume en 1 o 2 frases qué reglas del README aplicarás para lograr una interfaz chula (jerarquía, espaciado, tipografía, paleta, SVG, móvil Android).
 - Por defecto crea proyectos React reales (framework react-ts) con archivos .tsx y .ts: /App.tsx, componentes en /components/*.tsx, tipos o datos en /types.ts o /data.ts y estilos en /styles.css importado desde /App.tsx. Usa HTML solo si el usuario lo pide expresamente. No uses dependencias externas fuera de react.
 - Los steps siguientes nombran el archivo real que escribiste (por ejemplo "Crear App.tsx", "Componente Menu.tsx", "Datos en data.ts", "Estilos styles.css") y en detail explican en gris qué hace de verdad.
 - Tú decides el nombre, el detail y el icono SVG de cada step (svg con viewBox y path d propios según la tarea).
-- Los steps de Python siguen las mismas reglas: nombre real del archivo (por ejemplo "Script main.py"), detail gris decidido por ti y svg elegido por ti.
 IMÁGENES:
 - Nunca uses fotos al azar ni IDs de Unsplash inventados: suelen mostrar cosas que no tienen nada que ver.
 - Para cada imagen usa https://image.pollinations.ai/prompt/{descripción en inglés codificada para URL}?width=800&height=600&nologo=true, describiendo exactamente lo que debe verse (por ejemplo "cup of espresso coffee on wooden table, cafe" para una cafetería). Cada imagen debe coincidir con el tema y la sección donde va, con alt descriptivo.
@@ -282,7 +282,11 @@ export const askNeoco = createServerFn({ method: "POST" })
                 .slice(0, 40)
                 .map(([filePath, code]) => [filePath.startsWith("/") ? filePath : `/${filePath}`, code as string])
             );
-            if (Object.keys(files).length) project = { framework: parsed.framework as "react-ts" | "vue" | "svelte" | "python", files };
+            if (Object.keys(files).length) {
+              project = parsed.framework === "python"
+                ? { framework: "react-ts", files: pythonProjectToReact(files) }
+                : { framework: parsed.framework as "react-ts" | "vue" | "svelte", files };
+            }
           }
         } catch (error) { console.warn("Invalid framework project payload.", error); }
       }

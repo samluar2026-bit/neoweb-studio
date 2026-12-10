@@ -1,46 +1,16 @@
+import { hasPythonFiles, pythonHelperModule, pythonProjectToReact } from "@/lib/neoco-python";
+
 export type NeocoProject = {
   framework: "react-ts" | "vue" | "svelte" | "python";
   files: Record<string, string>;
 };
 
-function pythonDoc(payload: string) {
-  return `<!doctype html>
-<html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#111}#out{white-space:pre-wrap;font-family:ui-monospace,monospace;padding:16px;font-size:14px}#status{padding:16px;color:#666;font-size:14px}</style>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script></head>
-<body><div id="app"></div><div id="status">Cargando Python...</div><pre id="out"></pre>
-<script id="project-data" type="application/json">${payload}</script>
-<script>
-(async () => {
-  const status = document.getElementById("status");
-  const out = document.getElementById("out");
-  try {
-    const project = JSON.parse(document.getElementById("project-data").textContent || "{}");
-    const py = await loadPyodide();
-    py.setStdout({ batched: (t) => { out.textContent += t + "\\n"; } });
-    py.setStderr({ batched: (t) => { out.textContent += t + "\\n"; } });
-    const files = project.files || {};
-    for (const [path, code] of Object.entries(files)) {
-      const clean = path.replace(/^\\/+/, "");
-      const dir = clean.split("/").slice(0, -1).join("/");
-      if (dir) py.FS.mkdirTree(dir);
-      py.FS.writeFile(clean, code);
-    }
-    py.runPython("import sys; sys.path.insert(0, '.')");
-    const entry = files["/main.py"] ?? files["main.py"] ?? Object.entries(files).find(([p]) => p.endsWith(".py"))?.[1] ?? "";
-    status.remove();
-    await py.runPythonAsync(entry);
-  } catch (error) {
-    status.textContent = "";
-    out.textContent += String(error);
-  }
-})();
-</script></body></html>`;
-}
-
 export function ProjectPreview({ project }: { project: NeocoProject }) {
-  const payload = JSON.stringify(project).replace(/</g, "\\u003c");
-  const srcDoc = project.framework === "python" ? pythonDoc(payload) : `<!doctype html>
+  const baseFiles = project.framework === "python" ? pythonProjectToReact(project.files) : project.files;
+  const files = hasPythonFiles(baseFiles) ? { ...baseFiles, "/neoco-python.ts": pythonHelperModule(baseFiles) } : baseFiles;
+  const framework = project.framework === "python" ? "react-ts" : project.framework;
+  const payload = JSON.stringify({ framework, files }).replace(/</g, "\\u003c");
+  const srcDoc = `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8" />
@@ -51,7 +21,7 @@ body{background:#fff;color:#111}
 #status{padding:16px;color:#666;font-size:14px}
 </style>
 <script type="importmap">
-{"imports":{"react":"https://esm.sh/react@19.2.0","react-dom/client":"https://esm.sh/react-dom@19.2.0/client?external=react","@codesandbox/sandpack-react":"https://esm.sh/@codesandbox/sandpack-react@2.20.0?external=react,react-dom"}}
+{"imports":{"react":"https://esm.sh/react@19.2.0","react/":"https://esm.sh/react@19.2.0/","react-dom":"https://esm.sh/react-dom@19.2.0?external=react","react-dom/":"https://esm.sh/*react-dom@19.2.0/","@codesandbox/sandpack-react":"https://esm.sh/@codesandbox/sandpack-react@2.20.0?external=react,react-dom"}}
 </script>
 </head>
 <body>
