@@ -62,7 +62,7 @@ function Index() {
   const [shown, setShown] = useState(0);
   const [preview, setPreview] = useState<{ html?: string; project?: NeocoProject } | null>(null);
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
-  const [credits, setCredits] = useState(8);
+  const [credits, setCredits] = useState(10);
   const [creditsReady, setCreditsReady] = useState(false);
   const [vercelDancing, setVercelDancing] = useState(false);
   const [vercelPanelOpen, setVercelPanelOpen] = useState(false);
@@ -156,19 +156,29 @@ function Index() {
   useEffect(() => {
     try {
       const savedValue = window.localStorage.getItem("neoco-credits");
-      const initialized = window.localStorage.getItem("neoco-credits-v3");
+      const initialized = window.localStorage.getItem("neoco-credits-v4");
       const saved = savedValue === null ? null : Number(savedValue);
-      // Initialize the new 8-credit balance once for existing and fresh installs.
-      if (initialized !== "true") {
-        setCredits(8);
-        window.localStorage.setItem("neoco-credits", "8");
-      } else if (saved !== null && Number.isFinite(saved) && saved >= 0 && saved <= 8) {
-        setCredits(saved);
-      } else {
-        setCredits(8);
-        window.localStorage.setItem("neoco-credits", "8");
+      let balance = initialized === "true" && saved !== null && Number.isFinite(saved) && saved >= 0
+        ? saved
+        : 10;
+
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const refillDate = window.localStorage.getItem("neoco-credits-last-refill-date");
+      if ((now.getHours() > 8 || (now.getHours() === 8 && now.getMinutes() >= 15)) && refillDate !== today) {
+        balance = 10;
+        window.localStorage.setItem("neoco-credits-last-refill-date", today);
       }
-      window.localStorage.setItem("neoco-credits-v3", "true");
+
+      // One-time community grant: four credits for each browser profile.
+      if (window.localStorage.getItem("neoco-credits-bonus-2026-12-09") !== "true") {
+        balance += 4;
+        window.localStorage.setItem("neoco-credits-bonus-2026-12-09", "true");
+      }
+
+      setCredits(balance);
+      window.localStorage.setItem("neoco-credits", String(balance));
+      window.localStorage.setItem("neoco-credits-v4", "true");
     } catch { /* Local storage may be unavailable. */ }
     setCreditsReady(true);
   }, []);
@@ -177,6 +187,32 @@ function Index() {
     if (!creditsReady) return;
     try { window.localStorage.setItem("neoco-credits", String(credits)); } catch { /* Ignore storage restrictions. */ }
   }, [credits, creditsReady]);
+
+  useEffect(() => {
+    if (!creditsReady) return;
+    const checkDailyRefill = () => {
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const alreadyRefilled = window.localStorage.getItem("neoco-credits-last-refill-date") === today;
+      if ((now.getHours() > 8 || (now.getHours() === 8 && now.getMinutes() >= 15)) && !alreadyRefilled) {
+        setCredits(10);
+        window.localStorage.setItem("neoco-credits-last-refill-date", today);
+      }
+    };
+    const now = new Date();
+    const next = new Date(now);
+    next.setHours(8, 15, 0, 0);
+    if (next <= now) next.setDate(next.getDate() + 1);
+    const timer = window.setTimeout(checkDailyRefill, next.getTime() - now.getTime());
+    const onFocus = () => checkDailyRefill();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [creditsReady]);
   const end = useRef<HTMLDivElement>(null);
 
   const callVercelPublish = async (payload: { deviceId: string; accessKey: string; name: string; framework: "html" | "react-ts" | "vue" | "svelte" | "python"; files: Record<string, string> }) => {
@@ -290,12 +326,12 @@ function Index() {
           <Heart className="absolute -right-1 -top-1 h-3.5 w-3.5 fill-current text-rose-500" aria-hidden />
           {vercelConnected && <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-emerald-500" />}
         </button>
-        <div className="ml-auto flex min-w-28 flex-col gap-1.5" aria-label={`Créditos: ${credits} de 8`}>
+        <div className="ml-auto flex min-w-28 flex-col gap-1.5" aria-label={`Créditos: ${credits} de 10`}>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Créditos</span><span className="tabular-nums">{credits}/8</span>
+            <span>Créditos</span><span className="tabular-nums">{credits}/10</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${(credits / 8) * 100}%` }} />
+            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${Math.min(100, (credits / 10) * 100)}%` }} />
           </div>
         </div>
       </header>
