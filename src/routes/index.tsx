@@ -31,6 +31,15 @@ const START = [
   "Portafolio para un fotógrafo",
 ];
 
+const WORKSPACE_TIPS = [
+  "Dile a NEOCO que cree una web para tu empresa.",
+  "Describe los colores y el estilo que quieres para tu página.",
+  "Puedes pedir una tienda online y explicar qué productos tendrá.",
+  "Cuéntale para quién es tu web y qué objetivo debe cumplir.",
+  "Pide que tu página se vea bien en móviles y tablets.",
+  "Puedes solicitar cambios después de ver la primera versión.",
+];
+
 function TypingText({ text }: { text: string }) {
   const [visible, setVisible] = useState(0);
 
@@ -61,6 +70,7 @@ function Index() {
   const [suggestions, setSuggestions] = useState(START);
   const [shown, setShown] = useState(0);
   const [preview, setPreview] = useState<{ html?: string; project?: NeocoProject } | null>(null);
+  const [workspaceTip, setWorkspaceTip] = useState(() => WORKSPACE_TIPS[Math.floor(Math.random() * WORKSPACE_TIPS.length)]);
   const [feedback, setFeedback] = useState<Record<number, "like" | "dislike">>({});
   const [credits, setCredits] = useState(10);
   const [creditsReady, setCreditsReady] = useState(false);
@@ -278,7 +288,18 @@ function Index() {
   });
 
   const last = msgs[msgs.length - 1];
+  const workspaceArtifact = [...msgs].reverse().find((item) => item.html || item.project);
   const total = last?.steps?.length ?? 0;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setWorkspaceTip((current) => {
+        const choices = WORKSPACE_TIPS.filter((tip) => tip !== current);
+        return choices[Math.floor(Math.random() * choices.length)];
+      });
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     if (last?.role !== "assistant" || shown >= total) return;
     const t = setTimeout(() => setShown((s) => s + 1), 900);
@@ -382,7 +403,8 @@ function Index() {
         </div>
       )}
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-44">
+      <main className="mx-auto flex w-full max-w-none flex-1 flex-col gap-5 px-4 pb-44 lg:flex-row lg:pb-36">
+        <section className="flex min-w-0 flex-1 flex-col">
         {msgs.length === 0 && (
           <div className="rise-in flex flex-1 flex-col items-center justify-center py-16 text-center">
             <Heart className="heart-pulse mb-6 h-14 w-14 fill-current text-muted-foreground" aria-hidden />
@@ -478,10 +500,34 @@ function Index() {
           )}
           <div ref={end} />
         </div>
+        </section>
+
+        <aside className="hidden min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm lg:flex">
+          <div className="mb-4 flex items-center gap-2">
+            <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <h2 className="text-sm font-semibold">Vista previa</h2>
+          </div>
+          <div className="flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
+            {workspaceArtifact?.project ? (
+              <ProjectPreview project={workspaceArtifact.project} />
+            ) : workspaceArtifact?.html ? (
+              <iframe title="Vista previa de la web" srcDoc={workspaceArtifact.html} sandbox="allow-scripts" className="h-full min-h-[420px] w-full flex-1 bg-card" />
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                <Heart key="workspace-heart" className="workspace-heart h-16 w-16 fill-current" aria-hidden />
+                <p className="text-sm text-muted-foreground">Tu espacio de trabajo</p>
+              </div>
+            )}
+          </div>
+          <div className="mt-4 rounded-xl bg-secondary/70 px-4 py-3">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tip</p>
+            <p className="text-sm leading-relaxed text-muted-foreground" aria-live="polite">{workspaceTip}</p>
+          </div>
+        </aside>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-background via-background to-transparent px-4 pb-4 pt-8">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-3xl lg:mx-0 lg:w-[calc(50%-1.5rem)] lg:max-w-none">
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
             {suggestions.map((s) => (
               <button key={s} onClick={() => send(s)} className="shrink-0 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-sm text-muted-foreground transition hover:text-foreground">{s}</button>
