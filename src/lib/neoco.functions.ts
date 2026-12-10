@@ -305,8 +305,8 @@ export const askNeoco = createServerFn({ method: "POST" })
       // entregar el objeto PROJECT_FILES. No mostrar ese código como texto del chat.
       const looksLikeUnparsedProjectCode = !project && !html && (
         /PROJECT_FILES/i.test(raw) ||
-        /export\\s+default\\s+\\w+|React\\.FormEvent|useState\\s*\\(|return\\s*\\(\\s*<|<\\/(?:div|section|main|form)>/i.test(raw) ||
-        /"\\/[^"]+\\.(?:tsx|jsx|ts|css)"\\s*:/i.test(raw)
+        /export\s+default\s+\w+|React\.FormEvent|useState\s*\(|return\s*\(\s*<|<\/(?:div|section|main|form)>/i.test(raw) ||
+        /"\/[^"]+\.(?:tsx|jsx|ts|css)"\s*:/i.test(raw)
       );
       if (looksLikeUnparsedProjectCode) {
         console.warn("NEOCO received project source code without a valid PROJECT_FILES artifact; suppressing raw code from chat.");
