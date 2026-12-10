@@ -51,19 +51,19 @@ try {
   const templates = { "react-ts": "react-ts", "vue": "vue", "svelte": "svelte" };
   const files = Object.fromEntries(Object.entries(project.files || {}).map(([path, code]) => [path.startsWith("/") ? path : "/" + path, code]));
   // Sandpack starts React projects from /src/index.tsx. Normalize root-level
-  // entry files so generated code is actually rendered instead of the template demo.
+  // entry files so generated code is rendered instead of the template demo.
   files["/src/neoco-preview.css"] = "*{scrollbar-width:none!important;-ms-overflow-style:none!important}\n*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}\nhtml,body{overscroll-behavior:auto}";
   if (project.framework === "react-ts") {
     const sourceEntry = ["/src/index.tsx", "/src/index.jsx", "/src/index.js", "/index.tsx", "/index.jsx", "/index.js"].find((path) => typeof files[path] === "string");
     if (sourceEntry && sourceEntry.startsWith("/src/")) {
-      if (!(files[sourceEntry] ?? "").includes("neoco-preview.css")) files[sourceEntry] = 'import "./neoco-preview.css";\\n' + (files[sourceEntry] ?? "");
+      if (!(files[sourceEntry] ?? "").includes("neoco-preview.css")) files[sourceEntry] = 'import "./neoco-preview.css";\n' + (files[sourceEntry] ?? "");
     } else if (sourceEntry) {
-      files["/src/index.tsx"] = 'import "./neoco-preview.css";\\nimport "../' + sourceEntry.slice(1) + '";';
+      files["/src/index.tsx"] = 'import "./neoco-preview.css";\nimport "../' + sourceEntry.slice(1) + '";';
     } else {
       const appPath = ["/src/App.tsx", "/src/App.jsx", "/src/App.js", "/App.tsx", "/App.jsx", "/App.js"].find((path) => typeof files[path] === "string");
       if (!appPath) throw new Error("El proyecto React no incluye un archivo de entrada ni App.tsx.");
-      const appImport = appPath.startsWith("/src/") ? "./" + appPath.slice("/src/".length).replace(/\\.(tsx|jsx|js)$/, "") : "../" + appPath.slice(1).replace(/\\.(tsx|jsx|js)$/, "");
-      files["/src/index.tsx"] = 'import "./neoco-preview.css";\\nimport React from "react";\\nimport { createRoot } from "react-dom/client";\\nimport App from "' + appImport + '";\\nconst root = document.getElementById("root");\\nif (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);';
+      const appImport = appPath.startsWith("/src/") ? "./" + appPath.slice("/src/".length).replace(/\.(tsx|jsx|js)$/, "") : "../" + appPath.slice(1).replace(/\.(tsx|jsx|js)$/, "");
+      files["/src/index.tsx"] = 'import "./neoco-preview.css";\nimport React from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "' + appImport + '";\nconst root = document.getElementById("root");\nif (root) createRoot(root).render(<React.StrictMode><App /></React.StrictMode>);';
     }
   }  } else if (project.framework === "vue") {
     const appPath = files["/src/App.vue"] ? "/src/App.vue" : files["/App.vue"] ? "/App.vue" : null;
