@@ -265,10 +265,10 @@ export const askNeoco = createServerFn({ method: "POST" })
       let [head = "", htmlPart = ""] = raw.split("<<<HTML>>>");
       if (!htmlPart) {
         // No tratar etiquetas JSX/TSX como un documento HTML para el iframe.
-        const containsProjectPayload = /PROJECT_FILES\\s*:?[ \\t]*/i.test(raw) || /\\{\\s*"framework"\\s*:/.test(raw);
+        const containsProjectPayload = /PROJECT_FILES\s*:?[ \t]*/i.test(raw) || /\{\s*"framework"\s*:/.test(raw);
         if (!containsProjectPayload) {
-          const at = raw.search(/<!DOCTYPE\\s+html\\b|^\\s*<html\\b/im);
-          if (at > 0) { htmlPart = raw.slice(at).replace(/\\\\n/g, "\n").replace(/\\\\\"/g, '"'); head = raw.slice(0, at); }
+          const at = raw.search(/<!DOCTYPE\s+html\b|^\s*<html\b/im);
+          if (at > 0) { htmlPart = raw.slice(at).replace(/\\n/g, "\n").replace(/\\"/g, '"'); head = raw.slice(0, at); }
         }
       }
       let html = htmlPart.replace(/^\s*```(html)?/, "").replace(/```\s*$/, "").trim();
