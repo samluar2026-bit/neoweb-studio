@@ -33,7 +33,7 @@ PUBLICACIÓN:
 FORMATO:
 Empieza tu respuesta con un objeto JSON válido con esta forma:
 {"reply":"respuesta natural para el chat","publishRequested":false,"steps":[{"name":"nombre de la función","detail":"qué hiciste","icon":"heart|code|file|database|palette|gamepad|layout|script","svg":{"viewBox":"0 0 24 24","path":"d del icono que tú eliges"}}],"suggestions":["3 sugerencias cortas"]}
-Si creas o modificas una web HTML, después del JSON escribe una línea exacta <<<HTML>>> y debajo el documento HTML completo. Para React/TSX/TypeScript, Vue o Svelte devuelve un proyecto completo de varios archivos después del marcador PROJECT_FILES, como JSON con framework y files.
+Si creas o modificas una web HTML, después del JSON escribe una línea exacta <<<HTML>>> y debajo el documento HTML completo. Para React/TSX/TypeScript, Vue o Svelte devuelve un proyecto completo de varios archivos después del marcador PROJECT_FILES, como JSON con framework y files. Formato exacto: una línea PROJECT_FILES y debajo {"framework":"react-ts","files":{"/App.tsx":"..."}}. Nunca pegues el código como texto en reply ni en bloques ``` fuera de ese JSON.
 Si solo conversas o respondes feedback, steps debe ser [] y no escribas <<<HTML>>>.
 Si el usuario pide React, TSX o TypeScript, usa react-ts; si pide Vue, usa vue; si pide Svelte, usa svelte; si pide Python o .py, usa python con /main.py como entrada (se ejecuta con Pyodide en la vista previa: usa print() para texto o el módulo js para crear HTML con js.document; solo librería estándar). Cada función anunciada en steps debe estar implementada realmente en el código y tener una acción funcional. No anuncies funciones ficticias. Para peticiones HTML normales conserva el formato HTML actual. Elige 5 a 8 steps según el trabajo real.
 PASOS AL CREAR O MODIFICAR UNA WEB:
@@ -76,13 +76,21 @@ function extractJsonObject(source: string): Record<string, unknown> | null {
 
 function extractLooseResponseFields(source: string): Record<string, unknown> {
   const replyMatch = /"reply"\s*:\s*"((?:\\.|[^"\\])*)"/.exec(source);
-  const stepsMatch = /"steps"\s*:\s*(\[[\s\S]*?\])\s*(?:,|$)/.exec(source);
   let steps: unknown[] | undefined;
-  if (stepsMatch?.[1]) {
-    try {
-      const parsed: unknown = JSON.parse(stepsMatch[1]);
-      if (Array.isArray(parsed)) steps = parsed;
-    } catch { /* Ignore malformed partial steps. */ }
+  const sm = /"steps"\s*:\s*\[/.exec(source);
+  if (sm) {
+    const start = sm.index + sm[0].length - 1;
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < source.length; i++) {
+      const c = source[i];
+      if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === "[") depth++;
+      else if (c === "]" && --depth === 0) {
+        try { const parsed: unknown = JSON.parse(source.slice(start, i + 1)); if (Array.isArray(parsed)) steps = parsed; } catch { /* ignore */ }
+        break;
+      }
+    }
   }
   let reply = "";
   if (replyMatch?.[1]) {
@@ -250,9 +258,14 @@ export const askNeoco = createServerFn({ method: "POST" })
         const at = raw.search(/<!DOCTYPE html|<html/i);
         if (at > 0) { htmlPart = raw.slice(at).replace(/\\n/g, "\n").replace(/\\"/g, '"'); head = raw.slice(0, at); }
       }
-      const html = htmlPart.replace(/^\s*```(html)?/, "").replace(/```\s*$/, "").trim();
+      let html = htmlPart.replace(/^\s*```(html)?/, "").replace(/```\s*$/, "").trim();
       let project: { framework: "react-ts" | "vue" | "svelte" | "python"; files: Record<string, string> } | undefined;
-      const projectMarker = /PROJECT_FILES\s*:?[ \t]*/i.exec(raw);
+      let projectMarker: { index: number; 0: string } | null = /PROJECT_FILES\s*:?[ \t]*/i.exec(raw);
+      if (!projectMarker) {
+        // The model sometimes drops the marker and writes the project JSON directly.
+        const fw = /\{\s*"framework"\s*:/.exec(raw);
+        if (fw && fw.index > 0) projectMarker = { index: fw.index, 0: "" };
+      }
       const projectAt = projectMarker?.index ?? -1;
       if (projectAt >= 0 && projectMarker) {
         head = raw.slice(0, projectAt);
@@ -273,7 +286,9 @@ export const askNeoco = createServerFn({ method: "POST" })
           }
         } catch (error) { console.warn("Invalid framework project payload.", error); }
       }
-      const p = extractJsonObject(head) ?? extractLooseResponseFields(head);
+      if (project) html = "";
+      const cleanHead = head.replace(/```(?:json)?/gi, "");
+      const p = extractJsonObject(cleanHead) ?? extractLooseResponseFields(cleanHead);
       const rawSteps = Array.isArray(p["steps"]) ? p["steps"] : [];
       const steps = rawSteps.slice(0, 8).flatMap((entry) => {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
