@@ -190,6 +190,12 @@ function Index() {
         window.localStorage.setItem("neoco-global-2-credits-2026-12-10", "true");
       }
 
+      // One-time extra 5 credits for each browser profile.
+      if (window.localStorage.getItem("neoco-extra-5-credits-2026-12-10") !== "true") {
+        balance += 5;
+        window.localStorage.setItem("neoco-extra-5-credits-2026-12-10", "true");
+      }
+
       setCredits(balance);
       window.localStorage.setItem("neoco-credits", String(balance));
       window.localStorage.setItem("neoco-credits-v4", "true");
