@@ -43,11 +43,15 @@ body{background:#fff;color:#111;overflow:hidden}
 <script id="project-data" type="application/json">${payload}</script>
 <script type="module">
 const hideLoader = () => document.getElementById("loading")?.classList.add("is-hidden");
+const loadModule = (promise, name) => Promise.race([
+  promise,
+  new Promise((_, reject) => window.setTimeout(() => reject(new Error("Tiempo de espera agotado al cargar " + name + ". Revisa tu conexión e inténtalo otra vez.")), 20000))
+]);
 try {
   const project = JSON.parse(document.getElementById("project-data").textContent || "{}");
-  const React = await import("react");
-  const { createRoot } = await import("react-dom/client");
-  const { SandpackProvider, SandpackLayout, SandpackPreview } = await import("@codesandbox/sandpack-react");
+  const React = await loadModule(import("react"), "React");
+  const { createRoot } = await loadModule(import("react-dom/client"), "React DOM");
+  const { SandpackProvider, SandpackLayout, SandpackPreview } = await loadModule(import("@codesandbox/sandpack-react"), "el compilador Sandpack");
   const templates = { "react-ts": "react-ts", "vue": "vue", "svelte": "svelte" };
   const files = Object.fromEntries(Object.entries(project.files || {}).map(([path, code]) => [path.startsWith("/") ? path : "/" + path, code]));
   // Sandpack starts React projects from /src/index.tsx. Normalize root-level
@@ -125,8 +129,13 @@ try {
   await Promise.all([minimumLoad, previewReady]);
   hideLoader();
 } catch (error) {
-  const status = document.getElementById("status");
-  if (status) status.textContent = "No se pudo iniciar el compilador de vista previa: " + String(error);
+  const root = document.getElementById("root");
+  if (root) {
+    const message = document.createElement("div");
+    message.style.cssText = "padding:20px;font:14px system-ui,sans-serif;color:#475569;line-height:1.5";
+    message.textContent = "No se pudo iniciar la vista previa: " + String(error);
+    root.replaceChildren(message);
+  }
   hideLoader();
 }
 </script>
