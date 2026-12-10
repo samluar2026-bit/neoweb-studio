@@ -403,7 +403,7 @@ function Index() {
         </div>
       )}
 
-      <main className="mx-auto flex w-full max-w-none flex-1 flex-col gap-5 px-4 pb-44 lg:flex-row lg:pb-36">
+      <main className="mx-auto flex w-full max-w-none flex-1 flex-col gap-5 px-4 pb-44 sm:flex-row sm:pb-36">
         <section className="flex min-w-0 flex-1 flex-col">
         {msgs.length === 0 && (
           <div className="rise-in flex flex-1 flex-col items-center justify-center py-16 text-center">
@@ -502,7 +502,7 @@ function Index() {
         </div>
         </section>
 
-        <aside className="hidden min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm lg:flex">
+        <aside className="hidden min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex">
           <div className="mb-4 flex items-center gap-2">
             <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden />
             <h2 className="text-sm font-semibold">Vista previa</h2>
@@ -527,7 +527,7 @@ function Index() {
       </main>
 
       <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-background via-background to-transparent px-4 pb-4 pt-8">
-        <div className="mx-auto max-w-3xl lg:mx-0 lg:w-[calc(50%-1.5rem)] lg:max-w-none">
+        <div className="mx-auto max-w-3xl sm:mx-0 sm:w-[calc(50%-1.5rem)] sm:max-w-none">
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
             {suggestions.map((s) => (
               <button key={s} onClick={() => send(s)} className="shrink-0 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-sm text-muted-foreground transition hover:text-foreground">{s}</button>
