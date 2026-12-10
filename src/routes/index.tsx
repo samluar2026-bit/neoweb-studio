@@ -21,8 +21,8 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Step = { name: string; detail: string; icon: string; svg?: { viewBox: string; path: string } };
-type Msg = { role: "user" | "assistant"; content: string; steps?: Step[]; html?: string; project?: NeocoProject; publishedUrl?: string; publishStatus?: string; publishError?: string };
+type Step = { name: string; detail: string; icon: string; svg?: { viewBox: string; path: string } | undefined };
+type Msg = { role: "user" | "assistant"; content: string; steps?: Step[]; html?: string; project?: NeocoProject | undefined; publishedUrl?: string | undefined; publishStatus?: string | undefined; publishError?: string | undefined };
 
 const START = [
   "Crear una web de una cafetería para mi empresa",
