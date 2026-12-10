@@ -406,7 +406,7 @@ function Index() {
       )}
 
       <main className="mx-auto flex min-h-0 w-full max-w-none flex-1 flex-col gap-4 overflow-hidden px-4 pb-44 sm:flex-row sm:gap-5 sm:pb-36">
-        <aside className="hidden min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex sm:w-1/2 sm:flex-none">
+        <aside className="hidden min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex">
           <div className="mb-4 flex items-center gap-2">
             <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden />
             <h2 className="text-sm font-semibold">Vista previa</h2>
@@ -429,7 +429,7 @@ function Index() {
           </div>
         </aside>
 
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden sm:w-1/2 sm:flex-none">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {msgs.length === 0 && (
           <div className="rise-in flex flex-1 flex-col items-center justify-center py-16 text-center">
             <Heart className="heart-pulse mb-6 h-14 w-14 fill-current text-muted-foreground" aria-hidden />
