@@ -21,7 +21,7 @@ body{background:#fff;color:#111}
 #status{padding:16px;color:#666;font-size:14px}
 </style>
 <script type="importmap">
-{"imports":{"react":"https://esm.sh/react@19.2.0","react/":"https://esm.sh/react@19.2.0/","react-dom":"https://esm.sh/react-dom@19.2.0?external=react","react-dom/":"https://esm.sh/*react-dom@19.2.0/","@codesandbox/sandpack-react":"https://esm.sh/@codesandbox/sandpack-react@2.20.0?external=react,react-dom"}}
+{"imports":{"react":"https://esm.sh/react@19.2.0","react/":"https://esm.sh/react@19.2.0/","react-dom":"https://esm.sh/react-dom@19.2.0?external=react","react-dom/":"https://esm.sh/*react-dom@19.2.0/","scheduler":"https://esm.sh/scheduler@0.27.0","@codesandbox/sandpack-react":"https://esm.sh/@codesandbox/sandpack-react@2.20.0?external=react,react-dom"}}
 </script>
 </head>
 <body>
